@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #f5f7fa; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: Inter, sans-serif; color: #1e293b; }
+      #bg { position: absolute; inset: 0; background: #f5f7fa; }
+
+      /* Footage panel: the demo's 1100x566 coordinate space at 1.4182x */
+      #stage { position: absolute; left: 180px; top: 70px; width: 1560px; height: 803px; border-radius: 24px; overflow: hidden; background: #0f172a; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22); }
+      #footage { position: absolute; left: 0; top: 0; width: 1560px; height: 803px; object-fit: cover; }
+      #dim { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.66); }
+
+      .seat { position: absolute; border: 4px solid #cbd5e1; border-radius: 8px; opacity: 0; }
+      .seat span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4px 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.72); color: #fff; font-weight: 700; font-size: 28px; }
+      .fill { position: absolute; inset: 0; border-radius: 4px; opacity: 0; }
+      .red .fill { background: rgba(239, 68, 68, 0.38); box-shadow: 0 0 0 4px #ef4444; }
+      .amber .fill { background: rgba(245, 158, 11, 0.45); box-shadow: 0 0 0 4px #f59e0b, 0 0 26px 6px rgba(245, 158, 11, 0.55); }
+      .seat span { z-index: 2; }
+
+      #hook { position: absolute; left: 192px; top: 390px; width: 1536px; text-align: center; color: #fff; font-size: 82px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+
+      .caption { position: absolute; left: 192px; top: 900px; width: 1536px; text-align: center; font-size: 52px; font-weight: 600; }
+      .caption b { color: #2563eb; }
+      #c3 b { color: #b45309; }
+
+      #tally { position: absolute; right: 212px; top: 96px; display: flex; gap: 14px; opacity: 0; }
+      .chip { padding: 12px 24px; border-radius: 999px; background: #fff; font-size: 30px; font-weight: 700; }
+      #chip-red { color: #b91c1c; }
+      #chip-amber { color: #92400e; }
+
+      #cursor { position: absolute; left: 0; top: 0; width: 64px; height: 64px; opacity: 0; z-index: 5; }
+      #ring { position: absolute; left: 636px; top: 266px; width: 70px; height: 70px; border-radius: 50%; border: 6px solid #fff; opacity: 0; }
+
+      #card { position: absolute; left: 820px; top: 150px; width: 700px; padding: 34px; border-radius: 22px; z-index: 4; background: #fff; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35); opacity: 0; }
+      #card h2 { font-size: 38px; margin-bottom: 8px; }
+      #card .note { font-size: 28px; color: #475569; margin-bottom: 20px; }
+      .tip { display: flex; gap: 16px; align-items: flex-start; margin-top: 14px; padding: 18px 20px; border-left: 6px solid #2563eb; border-radius: 0 10px 10px 0; background: #f5f7fa; font-size: 29px; line-height: 1.4; opacity: 0; }
+      .tag { flex: 0 0 auto; padding: 2px 12px; border-radius: 6px; font-size: 28px; font-weight: 700; }
+      .energy { background: #ecfdf5; color: #065f46; }
+      .venue { background: #eff6ff; color: #1e40af; }
+
+      #end { position: absolute; inset: 0; background: #2563eb; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; }
+      #mark { width: 150px; height: 150px; background: #fff; border-radius: 34px; display: flex; align-items: center; justify-content: center; }
+      #end h1 { font-size: 118px; font-weight: 800; letter-spacing: -0.03em; }
+      #end p { font-size: 48px; font-weight: 500; }
+      #url { padding: 18px 44px; border-radius: 999px; background: #fff; color: #1d4ed8; font-size: 42px; font-weight: 700; }
+      #stack { font-size: 30px !important; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="21" data-width="1920" data-height="1080">
+      <div id="bg"></div>
+
+      <div id="stage">
+        <video id="footage" class="clip" muted playsinline src="assets/venue.mp4" data-start="0" data-duration="17.47" data-track-index="0"></video>
+        <div id="dim"></div>
+
+        <!-- seat coordinates from frontend/src/demo/demoData.js, scaled by 1.4182 -->
+        <div data-layout-allow-overlap class="seat red" id="v1" style="left:1174px;top:11px;width:147px;height:227px"><div class="fill"></div><span>V1</span></div>
+        <div data-layout-allow-overlap class="seat red" id="v2" style="left:886px;top:184px;width:163px;height:248px"><div class="fill"></div><span>V2</span></div>
+        <div data-layout-allow-overlap class="seat red" id="v3" style="left:1298px;top:305px;width:163px;height:269px"><div class="fill"></div><span>V3</span></div>
+        <div data-layout-allow-overlap class="seat amber" id="v4" style="left:922px;top:546px;width:156px;height:199px"><div class="fill"></div><span>V4</span></div>
+        <div data-layout-allow-overlap class="seat amber" id="s1" style="left:546px;top:199px;width:149px;height:156px"><div class="fill"></div><span>S1</span></div>
+        <div data-layout-allow-overlap class="seat amber" id="s2" style="left:536px;top:357px;width:153px;height:142px"><div class="fill"></div><span>S2</span></div>
+        <div data-layout-allow-overlap class="seat amber" id="s3" style="left:511px;top:596px;width:163px;height:199px"><div class="fill"></div><span>S3</span></div>
+        <div data-layout-allow-overlap class="seat amber" id="s4" style="left:85px;top:475px;width:191px;height:255px"><div class="fill"></div><span>S4</span></div>
+
+        <div id="ring"></div>
+        <div id="card" data-layout-allow-occlusion>
+          <h2>Suggestions for Standard</h2>
+          <div class="note">Sample suggestions from the demo</div>
+          <div class="tip" id="t1"><span class="tag energy">Energy</span><span>Dim the lights over this table until someone sits down.</span></div>
+          <div class="tip" id="t2"><span class="tag energy">Energy</span><span>Lower the cooling load on this side of the room.</span></div>
+          <div class="tip" id="t3"><span class="tag venue">Venue</span><span>Direct new arrivals to this table first.</span></div>
+        </div>
+        <svg id="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 12h-8l-3 8z" fill="#fff" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round" /></svg>
+      </div>
+
+      <div id="tally">
+        <div class="chip" id="chip-red">3 occupied</div>
+        <div class="chip" id="chip-amber">5 actionable</div>
+      </div>
+
+      <div id="hook" class="clip" data-start="0" data-duration="3.82" data-track-index="2"><div id="hook-text">Which seats are empty right now?</div></div>
+      <div class="caption clip" id="c2" data-start="3.82" data-duration="4.92" data-track-index="3"><div class="line">A camera watches <b>every mapped seat.</b></div></div>
+      <div class="caption clip" id="c3" data-start="8.74" data-duration="4.37" data-track-index="3"><div class="line">Left empty too long? <b>It turns orange.</b></div></div>
+      <div class="caption clip" id="c4" data-start="13.11" data-duration="4.36" data-track-index="3"><div class="line">Click it. <b>Decide what to do.</b></div></div>
+
+      <div class="clip" id="end-wrap" data-start="17.47" data-duration="3.53" data-track-index="4" style="position:absolute;inset:0;z-index:20">
+        <div id="end">
+          <div id="mark">
+            <svg viewBox="0 0 32 32" width="150" height="150" aria-hidden="true"><path d="M21.5 11.4a7 7 0 1 0 0 9.2" fill="none" stroke="#2563eb" stroke-width="3.6" stroke-linecap="round" /></svg>
+          </div>
+          <h1>CrowdView AI</h1>
+          <p>It shows you where. You decide.</p>
+          <div id="url">crowdview-ai.vercel.app</div>
+          <p id="stack">YOLOv8 · FastAPI · React</p>
+        </div>
+      </div>
+
+      <audio id="music" src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3" data-start="0" data-duration="21" data-track-index="10" data-volume="0.32" data-fade-out="1.5"></audio>
+      <audio id="sfx-orange" src="assets/sfx/impactSoft_medium_001.ogg" data-start="8.72" data-duration="0.19" data-track-index="11" data-volume="0.7"></audio>
+      <audio id="sfx-click" src="assets/sfx/click_003.ogg" data-start="14.0" data-duration="0.02" data-track-index="12" data-volume="0.8"></audio>
+      <audio id="sfx-end" src="assets/sfx/bong_001.ogg" data-start="17.45" data-duration="0.13" data-track-index="13" data-volume="0.6"></audio>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const show = (target, at, duration = 0.35, extra = {}) =>
+        tl.fromTo(target, { opacity: 0 }, { opacity: 1, duration, ease: "power2.out", ...extra }, at);
+
+      // 1. Hook
+      tl.fromTo("#hook-text", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.15);
+      tl.to("#hook-text", { opacity: 0, duration: 0.3 }, 3.45);
+      tl.fromTo("#dim", { opacity: 1 }, { opacity: 0, duration: 0.6 }, 3.55);
+
+      // 2. Seats appear one by one, then three turn red   // beat-grid: 4.39, 4.91, 5.34
+      ["#v1", "#v2", "#v3", "#v4", "#s1", "#s2", "#s3", "#s4"].forEach((id, i) => show(id, 3.95 + i * 0.09, 0.25));
+      ["#v1", "#v2", "#v3"].forEach((id, i) => show(id + " .fill", [5.34, 6.0, 6.56][i], 0.3));
+      ["#c2", "#c3", "#c4"].forEach((id, i) => {
+        const at = [3.9, 8.8, 13.2][i];
+        tl.fromTo(id + " .line", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, at);
+      });
+      show("#tally", 6.7);
+      tl.fromTo("#chip-amber", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 9.0);
+
+      // 3. The empty ones turn orange   // beat-locked: 8.74
+      ["#v4", "#s1", "#s2", "#s3", "#s4"].forEach((id, i) => {
+        show(id + " .fill", 8.74 + i * 0.08, 0.3);
+        tl.to(id, { borderColor: "#f59e0b", duration: 0.2 }, 8.74 + i * 0.08);
+      });
+
+      // 4. Click an orange seat, suggestions arrive   // beat-locked: 13.11
+      tl.to("#tally", { opacity: 0, duration: 0.25 }, 13.0);
+      show("#cursor", 13.15, 0.2);
+      tl.fromTo("#cursor", { x: 980, y: 700 }, { x: 664, y: 292, duration: 0.8, ease: "power3.inOut" }, 13.15);
+      tl.fromTo("#ring", { opacity: 1, scale: 0.4 }, { opacity: 0, scale: 1.6, duration: 0.45, ease: "power2.out", immediateRender: false }, 14.0);
+      tl.fromTo("#card", { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, 14.1);
+      ["#t1", "#t2", "#t3"].forEach((id, i) => {
+        tl.fromTo(id, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.3 }, 14.35 + i * 0.35);
+      });
+
+      // 5. End card   // beat-locked: 17.47
+      tl.set("#stage, #tally", { opacity: 0 }, 17.8);
+      tl.fromTo("#end", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 17.47);
+      tl.fromTo("#mark", { scale: 0.5 }, { scale: 1, duration: 0.55, ease: "back.out(1.8)" }, 17.5);
+      tl.fromTo("#end h1, #end p, #url", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.1, ease: "power3.out" }, 17.75);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

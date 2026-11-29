@@ -1,401 +1,240 @@
 <div align="center">
 
-# 🏟️ CrowdView AI
+<img src="docs/readme/logo.svg" width="120" alt="CrowdView AI logo">
 
-**The Digital Twin for Venue Intelligence & Seat Occupancy**
+# CrowdView AI
 
-[![YouTube Demo](https://img.shields.io/badge/YouTube-Watch_Demo-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/o1RCM11zGZo)
-[![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
-[![YOLOv8](https://img.shields.io/badge/YOLOv8-00FFFF?style=for-the-badge&logo=ultralytics&logoColor=black)](https://github.com/ultralytics/ultralytics)
-[![Gemini](https://img.shields.io/badge/Gemini_2.0_Flash-8E75B2?style=for-the-badge&logo=googlebard&logoColor=white)](https://deepmind.google/technologies/gemini/)
+**See which seats are empty, right now.**<br>
+A camera-based seat occupancy dashboard for venue staff, which flags the seats that stay empty and leaves the decision to a person.
 
-<img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663442910604/LFkzRLsBIWXssxVJ.png" alt="CrowdView AI Dashboard" width="100%" style="border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+<p>
+  <a href="https://crowdview-ai.vercel.app"><img src="https://img.shields.io/badge/Live_demo-crowdview--ai.vercel.app-2563EB?style=for-the-badge&logo=vercel&logoColor=white" alt="Live demo: crowdview-ai.vercel.app"></a>
+  <a href="brag-output/brag.mp4"><img src="https://img.shields.io/badge/Video-21_seconds-F59E0B?style=for-the-badge" alt="Video: 21 seconds"></a>
+  <img src="https://img.shields.io/badge/Prototype-TRL_3-64748B?style=for-the-badge" alt="Prototype: TRL 3">
+  <img src="https://img.shields.io/badge/Tests-50_passing-2ea44f?style=for-the-badge" alt="Tests 50 passing">
+</p>
 
-*CrowdView AI filters the noise of a 5,000-seat venue into actionable intelligence.*
+<sub>built with</sub>
+
+<p>
+  <img src="https://img.shields.io/badge/React_18-20232a?style=flat&logo=react&logoColor=61dafb" alt="React 18">
+  <img src="https://img.shields.io/badge/Vite_8-646cff?style=flat&logo=vite&logoColor=white" alt="Vite 8">
+  <img src="https://img.shields.io/badge/Python-3776ab?style=flat&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white" alt="FastAPI">
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/YOLOv8_Nano-00b4d8?style=flat" alt="YOLOv8 Nano">
+  <img src="https://img.shields.io/badge/OpenCV-5c3ee8?style=flat&logo=opencv&logoColor=white" alt="OpenCV">
+  <img src="https://img.shields.io/badge/Gemini_via_OpenRouter-8e75b2?style=flat&logo=googlegemini&logoColor=white" alt="Gemini via OpenRouter">
+  <img src="https://img.shields.io/badge/SQLite-003b57?style=flat&logo=sqlite&logoColor=white" alt="SQLite">
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/pytest-0a9edc?style=flat&logo=pytest&logoColor=white" alt="pytest">
+  <img src="https://img.shields.io/badge/Vitest-6e9f18?style=flat&logo=vitest&logoColor=white" alt="Vitest">
+  <img src="https://img.shields.io/badge/Vercel-000000?style=flat&logo=vercel&logoColor=white" alt="Vercel">
+</p>
+
+<sub>Developed for a pitch presentation at Universiti Teknologi PETRONAS</sub>
 
 </div>
 
 ---
 
-## 🚀 Overview
+Large venues lose value through seats that are paid for, or prized, and sit empty without anyone noticing in time. CrowdView AI watches a camera, checks each mapped seat for a person, and turns the seats that stay empty orange. It can ask Gemini for energy and space suggestions, but it never acts on them: a person always decides.
 
-**CrowdView AI** is a real-time computer vision and analytics platform designed to solve the "invisible loss" of premium empty seats at large-scale events. By combining **YOLOv8-Nano** object detection with a highly responsive **React** digital twin dashboard and **Google Gemini 2.0 Flash** intelligence, CrowdView AI empowers venue managers to instantly identify actionable vacancies and execute revenue-recovering maneuvers.
+**Try it: [crowdview-ai.vercel.app](https://crowdview-ai.vercel.app)**. The hosted demo runs entirely in your browser. It replays a recording (faces blurred) with person detections computed beforehand, timers sped up, and hand-written sample suggestions. It uses no camera of yours and calls no AI.
 
-### 📺 Watch the Pitch & Demo
-See CrowdView AI in action: **[Watch the 4-Minute Demo on YouTube](https://youtu.be/o1RCM11zGZo)**
+## Watch it
 
-> Developed for UTP Pitch Presentation • Prototype Level: **TRL 3** • **Version 1.0**
+<a href="brag-output/brag.mp4"><img src="docs/readme/video-poster.jpg" alt="Video: seats turning red and orange over cafeteria footage" width="100%"></a>
 
----
+**[Play the 21-second video](brag-output/brag.mp4)**<br>
+<sub>Music: "Happy Beats &amp; Business Moves Vol. 12" by Sascha Ende (<a href="https://ende.app">ende.app</a>), CC BY 4.0.</sub>
 
-## ✨ Key Features
+## What it does
 
-### 1. Live Vision Engine with Stability Logic
-We don't just look for people; we look for *occupancy*. Our system uses a strict **60% spatial overlap rule** combined with a **30-second temporal confirmation**. This filters out the noise of crowds walking past chairs, ensuring zero false positives.
+| | |
+|---|---|
+| **Seat status** | YOLOv8-Nano finds people; a seat counts as covered when person boxes overlap 60% of it. |
+| **No flicker** | Cover must last 30 s before a seat turns occupied, and a vacated seat is held for a 20 minute grace period. |
+| **Actionable seats** | A seat empty past its zone's threshold turns orange. Click it for suggestions. |
+| **Live analytics** | A short written report on the current state and recent trend. |
+| **Layout editor** | Drag, resize, add and delete seats; detect them with OpenCV or Gemini; save named profiles. |
+| **Two views** | The camera picture with seat overlays, or a plain floor grid. Press `V` to switch. |
+| **Export** | Download the current seat status as CSV. |
+| **Testing mode** | Skips every timer, for setting up and demonstrating. |
 
-<div align="center">
-  <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663442910604/lqlXiyAQvFfHvgrX.png" alt="Temporal Confirmation Logic" width="48%">
-  <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663442910604/SuyBbbagTEQTKTaE.png" alt="Seat Status Close-up" width="48%">
-  <p><em>Left: The system waits 30 seconds (yellow) to confirm occupancy. Right: Confirmed occupied (red) and actionable (orange) seats.</em></p>
-</div>
+The thresholds above are the defaults in [`data/config.json`](data/config.json) and can be changed.
 
-### 2. The "Actionable" State
-A green (empty) seat is just raw data. But if a premium seat remains empty past a critical grace period (e.g., 20 minutes into the main event), it becomes **Actionable (Orange)**. CrowdView highlights exactly where the problems are, reducing cognitive load for stage managers.
+## Architecture
 
-<div align="center">
-  <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663442910604/EtiGutwWKIyRjPFz.png" alt="Live Detection Dashboard" width="100%" style="border-radius: 8px;">
-</div>
-
-### 3. Gemini-Powered Intelligence Layer
-When you click an actionable seat, our intelligence layer connects with the **Google Gemini 2.0 Flash API**. It instantly provides hyper-contextual operational maneuvers—like upgrading a prioritized standby guest to fill the front row immediately.
-
-<div align="center">
-  <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663442910604/xMqiZuxHiWNdlOHq.png" alt="Live Event Analytics AI" width="80%" style="border-radius: 8px;">
-</div>
-
-### 4. Interactive Layout Editor
-Every venue is unique. Our built-in Layout Editor allows you to drag, drop, and resize digital seats to perfectly match your physical space. You can even use Gemini to automatically generate layouts from a simple floor plan image.
-
-<div align="center">
-  <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663442910604/IMZtamisyQIXwjlX.png" alt="Layout Editor Full" width="100%" style="border-radius: 8px;">
-</div>
-
-**Full feature list:**
-- **Real-time Seat Detection** — YOLOv8-Nano (CPU-optimized) with area-based overlap logic
-- **Temporal Confirmation** — 60% overlap sustained for 30s confirms occupancy; 20m grace period for vacancy
-- **Time Tracking** — Flags seats as "actionable" when empty beyond zone-specific thresholds
-- **AI Suggestions** — Gemini 2.0 Flash via OpenRouter for operational & energy insights
-- **2D Digital Twin Dashboard** — React-based visualization with live seat status
-- **Interactive Seat Calibration** — Click-to-place seat mapping with visual feedback
-- **Auto-Calibration** — Gemini + OpenCV contour detection for automatic layout generation
-- **Layout Profiles** — Save, load, rename, and switch between venue configurations
-- **Source Switching** — Toggle between Webcam, RTSP stream, and Video file demo modes
-- **Live AI Analytics** — Historical trend analysis with in-memory snapshots
-- **WebSocket Support** — Real-time updates via WebSocket (falls back to polling)
-- **High-Performance Vision** — ROI-based detection and motion-skipping to minimize CPU load
-- **Structured Logging** — Comprehensive logging system including SQLite history tracking
-- **System Test Tool** — Comprehensive dependency and configuration validation
-
----
-
-## 🏗️ Architecture
-
-CrowdView AI is built on a modern, decoupled architecture:
-
-```
-React Frontend (Port 5173)
-       ↕  HTTP + WebSocket
-FastAPI Backend (Port 8000)
-       ↓
-VisionEngine (Background Thread)
-  ├─ YOLOv8-Nano Model
-  ├─ Webcam / RTSP / Video Capture
-  └─ Area-Overlap + Temporal Logic
-       ↓
-Gemini 2.0 Flash API (OpenRouter)
-  └─ AI Suggestions & Auto-Calibration
+```mermaid
+flowchart LR
+    source["Webcam, RTSP camera<br/>or video file"]
+    subgraph web["Browser · React + Vite (5173)"]
+        ui["Dashboard, camera overlay,<br/>seat grid, layout editor"]
+    end
+    subgraph api["backend/ · FastAPI (8000)"]
+        app["app.py<br/>REST, WebSocket, MJPEG"]
+        engine["vision_engine.py<br/>YOLOv8-Nano + timing rules"]
+        logger["db_logger.py"]
+    end
+    db[("SQLite<br/>seat events")]
+    llm["Gemini via OpenRouter"]
+    source --> engine
+    ui -- "HTTP and WebSocket" --> app
+    app --> engine --> logger --> db
+    app --> llm
 ```
 
-- **Vision Engine (Backend):** FastAPI server running YOLOv8-Nano via OpenCV. Ingests vision data every 7 seconds, processes the core Stability Logic, handles state transitions.
-- **Digital Twin (Frontend):** React + Vite frontend rendering a 2D spatial map of the venue with live seat overlays.
-- **Intelligence Layer:** Google Gemini 2.0 Flash turns raw spatial data into actionable operational advice.
+Frames are processed on the machine running the backend. OpenRouter receives seat statistics only when you ask for suggestions or analytics, and an image only when you use Gemini seat detection. The hosted demo swaps the backend for [`frontend/src/demo/`](frontend/src/demo/), which ports the same timing rules to JavaScript.
 
-### Project Structure
+## What has been checked
 
-```
-CrowdView AI/
-├── backend/
-│   ├── app.py                # FastAPI server and all endpoints
-│   ├── vision_engine.py      # YOLOv8 detection loop and temporal logic
-│   ├── models.py             # Pydantic data models
-│   ├── logger_config.py      # Logging configuration
-│   ├── db_logger.py          # SQLite analytics logger
-│   ├── calibrate_seats.py    # Interactive seat calibration tool
-│   └── test_system.py        # System test and validation tool
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   ├── Dashboard.jsx
-│   │   ├── SeatGrid.jsx
-│   │   ├── CameraOverlay.jsx
-│   │   └── api.js
-│   └── package.json
-├── data/
-│   ├── seating_map.json      # Seat coordinates and zones
-│   ├── config.json           # Event configuration
-│   └── layouts/              # Saved layout profiles
-├── logs/                     # Log files (created automatically)
-├── .env.example              # Environment variables template
-└── requirements.txt
-```
+| What | Result |
+|---|---|
+| Backend: overlap maths, timing rules, layout and image endpoints | 26 tests pass |
+| Frontend: demo replay on the real detections, timing rules, onboarding | 24 tests pass |
+| Hosted demo in a headless browser at 1440 × 900 and 390 × 844 | intro, tour, suggestions, export and editor work, no console errors |
 
----
+## Honest limits
 
-## 💻 Installation & Setup
+- **Detection accuracy has not been measured.** There is no labelled dataset or user study. YOLOv8-Nano misses people who are partly hidden, small or at the edge of the frame.
+- The tests check the rules and the interface, not how often the camera is right.
+- One camera, with seats mapped by hand in a 640 × 480 space.
+- Analytics history is kept in memory and lost on restart.
+- The API has no authentication or rate limiting. It listens on `127.0.0.1` only unless you change `HOST`.
+- The demo uses a 40% overlap threshold, tuned to its footage, and shortened timers.
 
-### Prerequisites
-- Python 3.8+ (Python 3.13 supported with updated Pydantic)
-- Node.js 16+
-- Webcam connected to your machine
-- Gemini API key — get one from [Google AI Studio](https://makersuite.google.com/app/apikey)
+## Run it locally
 
-### 1. Clone the Repository
+Requirements: Python 3.10 or newer, Node.js 24 (or 22.22+), and a webcam, RTSP camera or video file. Seat tracking works without any API key.
+
 ```bash
-git clone https://github.com/Azimlearning/Crowed-View-AI.git
-cd Crowed-View-AI
-```
+git clone https://github.com/Azimlearning/Crowed-View-AI.git && cd Crowed-View-AI
 
-### 2. Backend Setup
-```bash
-cd backend
 python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install --upgrade pip
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
+cp .env.example .env              # add OPENROUTER_API_KEY for the AI features
 
-cp .env.example .env
-# Edit .env and add your GEMINI_API_KEY
+cd backend && python app.py       # API on http://127.0.0.1:8000
 ```
 
-> **Python 3.13 note:** If you encounter issues with `pydantic-core`, try:
-> ```bash
-> pip install --only-binary :all: -r requirements.txt
-> ```
+In a second terminal:
 
-### 3. Frontend Setup
-```bash
-cd ../frontend
-npm install
-```
-
-### 4. (Optional) Verify Setup
-```bash
-python backend/test_system.py
-```
-Checks all dependencies, camera access, YOLO model loading, and configuration files.
-
-### 5. Running the Application
-
-**Terminal 1 — Backend:**
-```bash
-cd backend
-source venv/bin/activate  # Windows: venv\Scripts\activate
-python app.py
-```
-
-**Terminal 2 — Frontend:**
 ```bash
 cd frontend
-npm run dev
+npm install
+npm run dev                       # dashboard on http://localhost:5173
 ```
 
-Open `http://localhost:5173` to view the dashboard.
+The YOLO weights download on first run. To see the interface with no backend or camera, run `npm run dev:demo`.
 
----
+### Settings in `.env`
 
-## ⚙️ Configuration
+| Variable | Use |
+|---|---|
+| `OPENROUTER_API_KEY` | Suggestions, analytics and Gemini seat detection |
+| `OPENROUTER_MODEL` | Model to call (default `google/gemini-3.8-flash`) |
+| `RTSP_URL` | IP camera stream |
+| `CAMERA_INDEX` | Which webcam to open |
+| `VIDEO_FILE_PATH` | A video to use instead of a camera, see below |
+| `HOST`, `PORT` | Where the API listens (default `127.0.0.1:8000`) |
 
-### Seat Mapping (`data/seating_map.json`)
+To switch a running backend to the video file:
 
-Defines seat coordinates in camera pixel space (640×480). Each seat has `id`, `x`, `y`, and `zone`. Use the interactive calibration tool instead of editing manually:
+```bash
+curl -X POST http://localhost:8000/api/source -H "Content-Type: application/json" -d '{"source":"video"}'
+```
+
+### Mapping seats
+
+Use **Edit Layout** in the dashboard, or the OpenCV window tool:
 
 ```bash
 python backend/calibrate_seats.py
 ```
 
-**Controls:**
-- **LEFT CLICK** — Add seat at cursor position
-- **DRAG** — Move existing seat
-- **RIGHT CLICK** — Delete seat
-- **1-9** — Change zone (1=VIP, 2=Standard, etc.)
-- **S** — Save and exit
-- **Q** — Quit without saving
-- **C** — Clear all seats
+Left click adds a seat, drag moves it, drag the bottom-right corner to resize, right click deletes, `1`–`9` picks the zone, `S` saves, `Q` quits.
 
-> Space seats at least **2 × radius + 20px** apart. With the default radius of 65px, use ~150px spacing.
-
-### Event Configuration (`data/config.json`)
-
-| Parameter | Default | Description |
-|---|---|---|
-| `event_type` | `"Conference"` | Type of event |
-| `zones` | — | Zone configs with empty thresholds |
-| `detection_interval_seconds` | `7` | How often to run YOLO detection |
-| `occupancy_overlap_threshold` | `0.6` | Required area overlap to count as occupied |
-| `occupancy_confirmation_seconds` | `30` | Sustained overlap required to confirm occupancy |
-| `vacancy_grace_period_minutes` | `20` | Minutes before marking an occupied seat empty |
-| `person_detection_confidence_threshold` | `0.3` | YOLO confidence threshold |
-| `debug_detection` | `false` | Show YOLO person bounding boxes in stream |
-| `testing_mode` | `false` | Bypass temporal logic for instant updates |
-
-> The system validates configuration on startup and warns about zone mismatches, out-of-bounds coordinates, and invalid thresholds.
-
----
-
-## 🧠 How It Works
-
-1. **Detection Loop** — Every 7 seconds, the system captures a frame and runs YOLOv8-Nano inference to detect persons (COCO class 0). ROI-based scanning and motion-skipping keep CPU usage low.
-
-2. **Temporal Confirmation** — Each seat requires **60% area overlap sustained for 30 seconds** to transition Empty → Occupied. A **20-minute vacancy grace period** keeps seats marked Occupied after a person leaves, handling transient departures and preventing flickering.
-
-3. **Actionable Flagging** — When a seat has been empty longer than its zone threshold (e.g., 10 min for VIP, 15 min for Standard), it becomes **Actionable (Orange)**.
-
-4. **AI Suggestions** — Clicking an actionable seat sends zone statistics and event context to Gemini 2.0 Flash, which returns 3 categorized suggestions: **[Energy]** (HVAC, lighting) and **[Venue]** (space optimization, guest routing).
-
----
-
-## 🖥️ Using the Dashboard
-
-**Seat color codes:**
-- 🟢 **Green** — Empty (seat available)
-- 🔴 **Red** — Occupied (person confirmed)
-- 🟠 **Orange** — Actionable (empty beyond threshold — click for AI suggestions)
-
-**Zone Statistics** — Real-time per-zone metrics in the sidebar (total, occupied, empty, actionable %).
-
-**Live Camera Feed** — MJPEG stream with drawn seat overlays. Includes a retry button if the connection drops.
-
-**AI Suggestions Modal** — Click any orange seat to get Gemini-powered recommendations.
-
----
-
-## 🔬 Testing & Debugging
-
-### Debug Seat Map
-Open `http://localhost:8000/api/debug-seat-map` in your browser to see a snapshot of the webcam with seat detection areas drawn. Use this to align seat coordinates with your physical setup.
-
-- **Green circle** = Empty
-- **Red circle** = Occupied
-- **Orange circle** = Actionable
-
-### Testing Occupancy
-1. Open the debug seat map and note a seat position (e.g., `vip_1` at x=100, y=150).
-2. Sit so your chest is inside that circle in the camera view.
-3. Wait ~30 seconds (3 detection cycles). The seat should turn red on the dashboard.
-4. If it doesn't, adjust the seat's `x`/`y` in `data/seating_map.json` and restart the backend.
-
-### System Diagnostics
-```bash
-python backend/test_system.py
-```
-Verifies: Python dependencies, camera access, YOLO model loading, configuration validity, and API connectivity.
-
----
-
-## 🛠️ Advanced Features
-
-### Video File Mode (Simulation)
-Use a video file instead of a live camera — ideal for demos:
-```bash
-# Add to .env:
-VIDEO_FILE_PATH=path/to/your/video.mp4
-```
-The video loops automatically.
-
-### Debug Mode
-Enable YOLO bounding box visualization:
-```json
-// data/config.json
-{ "debug_detection": true }
-```
-Person detections appear as cyan bounding boxes in the camera stream.
-
-### RTSP Streams
-Point to an IP camera via `.env`:
-```bash
-RTSP_URL=rtsp://username:password@192.168.1.100:554/stream
-```
-
-### Logging
-Logs are saved to `logs/venue_ai_YYYYMMDD.log`. Adjust verbosity:
-```bash
-LOG_LEVEL=DEBUG  # DEBUG | INFO | WARNING | ERROR
-```
-
----
-
-## 📡 API Reference
+## API
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/seats` | Current status of all seats |
-| `GET` | `/api/zones` | Zone-level statistics (cached 2s) |
-| `GET` | `/api/debug-seat-map` | Webcam snapshot with seat circles |
-| `GET` | `/api/camera-stream` | Live MJPEG stream with seat overlay |
-| `POST` | `/api/suggestions` | AI suggestions for a zone (`{"zone_name": "VIP"}`) |
-| `GET/POST` | `/api/config` | Read or hot-reload event configuration |
-| `GET` | `/api/layouts` | List saved layout profiles |
-| `POST` | `/api/auto-calibrate` | Auto-detect seats via Gemini or OpenCV |
-| `POST` | `/api/analytics/insights` | AI-powered trend analysis |
-| `WS` | `/ws/seats` | WebSocket for real-time seat updates |
+| `GET` | `/api/seats`, `/api/zones` | Seat and zone status |
+| `WS` | `/ws/seats` | Seat updates every second |
+| `GET` | `/api/camera-stream`, `/api/debug-seat-map` | Annotated stream and snapshot |
+| `GET`, `POST` | `/api/config` | Read or change thresholds and testing mode |
+| `GET`, `POST` | `/api/source` | Camera or video file |
+| `POST` | `/api/seating-map` | Publish a layout |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/api/layouts…` | Saved layout profiles |
+| `POST` | `/api/auto-calibrate`, `/api/upload-layout-image` | Detect seats |
+| `GET`, `DELETE` | `/api/background-image`, `/api/background` | Reference image for the editor |
+| `POST` | `/api/suggestions`, `/api/analytics/insights` | AI text |
 
----
+## Tests
 
-## 🔧 Troubleshooting
+| What | Command |
+|---|---|
+| Backend | `pip install -r requirements-dev.txt` then `python -m pytest` |
+| Frontend | `cd frontend && npm test` |
+| Camera and setup diagnostics | `python backend/test_system.py` |
 
-**Webcam not opening:**
-- Close apps using the camera (Teams, Zoom, browser tabs).
-- Force a specific index: `CAMERA_INDEX=1` in `.env` (try 0, 1, 2).
-- Use video file fallback: `VIDEO_FILE_PATH=...` in `.env`.
+## Deployment
 
-**YOLOv8 model download:**
-- First run downloads ~6MB model — ensure internet is available.
+Only the demo is hosted. [`vercel.json`](vercel.json) builds `frontend/` with `npm run build:demo`, and [`.vercelignore`](.vercelignore) keeps everything else off Vercel. The real system needs a camera and a long-running Python process, so run it on your own machine.
 
-**Configuration errors:**
-- Run `python backend/test_system.py`.
-- Ensure zone names in `seating_map.json` match `config.json`.
-- Ensure seat coordinates are within 0–640 (x) and 0–480 (y).
+```bash
+vercel deploy --prod
+```
 
-**Gemini API errors:**
-- Verify `GEMINI_API_KEY` in `.env`.
-- Check quota at Google AI Studio.
-- Check `logs/` for detailed error messages.
+## Repository layout
 
-**Frontend not connecting:**
-- Ensure backend is running on port 8000.
-- Check browser console for CORS errors.
-- Verify proxy settings in `vite.config.js`.
+```text
+backend/        FastAPI server, vision engine, calibration tool, tests
+frontend/       React dashboard
+  src/demo/       in-browser stand-in for the backend
+  src/onboarding/ first-run intro and tour (demo only)
+  public/demo/    blurred footage and precomputed detections
+data/           seating map, config and layout profiles
+scripts/        builds the demo assets from the private recording
+brag-output/    the video, its poster, share copy and source
+docs/           technical breakdown, presentation scripts, README pictures
+```
 
----
+## Documentation
 
-## ⚡ Performance Notes
+| Doc | What's in it |
+|---|---|
+| [`docs/SYSTEM_BREAKDOWN.md`](docs/SYSTEM_BREAKDOWN.md) | Technical overview from February 2026 (historical) |
+| [`docs/presenter_script.md`](docs/presenter_script.md) | Pitch presentation script |
+| [`docs/pitch_video_guidance.md`](docs/pitch_video_guidance.md) | Pitch video notes |
+| [`brag-output/brag-plan.md`](brag-output/brag-plan.md) | Storyboard for the video |
 
-- **CPU Usage** — YOLOv8-Nano is optimized for CPU but requires moderate processing power.
-- **Detection Interval** — 7 seconds balances responsiveness with CPU load.
-- **Motion Skip** — YOLO is skipped on static frames (forced every 30s) to reduce overhead.
-- **ROI Detection** — Only seat areas are scanned, not the full frame.
-- **Zone Cache** — Zone statistics cached for 2 seconds to reduce computation.
+## Screens
 
----
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/dashboard.jpg" alt="Dashboard with seats marked red and orange over the camera picture"><br><sub><b>Live camera.</b> Red seats are occupied, orange ones need attention.</sub></td>
+    <td width="50%"><img src="docs/readme/suggestions.jpg" alt="Suggestions dialog for a zone"><br><sub><b>Suggestions.</b> Samples in the demo, Gemini in the local app.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/grid.jpg" alt="Abstract grid view of the seats"><br><sub><b>Floor grid.</b> The same seats without the picture.</sub></td>
+    <td width="50%"><img src="docs/readme/editor.jpg" alt="Layout editor with draggable seats"><br><sub><b>Layout editor.</b> Move, resize and rezone seats, then publish.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/intro.jpg" alt="Welcome slide on first visit"><br><sub><b>First visit.</b> Three slides and a short tour.</sub></td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
-## 🤝 Philosophy
+## Author
 
-We do not believe in removing humans from the loop. CrowdView AI advises and filters the chaos, dramatically reducing the cognitive load on stage managers — but the decision, the final execution, always remains in the hands of a human operator.
+Built by [@Azimlearning](https://github.com/Azimlearning).
 
-**CrowdView AI converts a reactive security team into a proactive, perfectly choreographed orchestra.**
+## Licence
 
----
-
-## Known Limitations (TRL 3)
-
-- Single webcam support only (no multi-camera fusion)
-- Seat coordinates hardcoded to 640×480 resolution
-- No historical data persistence (in-memory state only)
-- No API authentication or rate limiting
-- Local deployment only (no cloud/distributed architecture)
-
-## Future Enhancements
-
-- Multiple camera support with frame fusion
-- Adaptive resolution scaling
-- Database persistence layer
-- API authentication & rate limiting
-- Cloud deployment readiness
-- Comprehensive unit/integration test suite
-
----
-
-<div align="center">
-  <i>Developed for UTP Pitch Presentation &nbsp;•&nbsp; TRL 3 Prototype &nbsp;•&nbsp; Version 1.0</i>
-</div>
+No open-source licence has been chosen yet, so all rights are reserved. The video's music is CC BY 4.0 as credited above.
