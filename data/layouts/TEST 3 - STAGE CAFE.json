@@ -1,0 +1,13 @@
+{
+  "name": "TEST 3 - STAGE CAFE",
+  "zones": [
+    {
+      "name": "VIP",
+      "seats": []
+    },
+    {
+      "name": "Standard",
+      "seats": []
+    }
+  ]
+}

@@ -50,3 +50,8 @@ Thumbs.db
 
 # Documentation plans
 docs/plans/
+
+# Demo Video Assets
+demo-video/*.mp4
+demo-video/*.mov
+demo-video/*.avi

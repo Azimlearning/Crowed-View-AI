@@ -20,7 +20,7 @@ def test_imports():
         'ultralytics': 'ultralytics',
         'fastapi': 'fastapi',
         'pydantic': 'pydantic',
-        'google.generativeai': 'google-generativeai',
+        'openai': 'openai',
         'dotenv': 'python-dotenv',
         'uvicorn': 'uvicorn',
     }
@@ -138,8 +138,14 @@ def test_configuration():
         with open(CONFIG_PATH, 'r') as f:
             config_data = json.load(f)
         
-        required_config_keys = ['event_type', 'zones', 'detection_interval_seconds', 
-                                'stability_required_scans', 'seat_detection_radius_pixels']
+        required_config_keys = [
+            'event_type', 
+            'zones', 
+            'detection_interval_seconds',
+            'occupancy_overlap_threshold',
+            'occupancy_confirmation_seconds',
+            'vacancy_grace_period_minutes'
+        ]
         missing_keys = [k for k in required_config_keys if k not in config_data]
         
         if missing_keys:
@@ -248,16 +254,16 @@ def test_environment():
     from dotenv import load_dotenv
     load_dotenv()
     
-    gemini_key = os.getenv('GEMINI_API_KEY')
+    openrouter_key = os.getenv('OPENROUTER_API_KEY')
     camera_index = os.getenv('CAMERA_INDEX')
     
-    if gemini_key:
-        if gemini_key == 'your_gemini_api_key_here':
-            print("[!] GEMINI_API_KEY is set to placeholder value")
+    if openrouter_key:
+        if openrouter_key == 'your_openrouter_api_key_here':
+            print("[!] OPENROUTER_API_KEY is set to placeholder value")
         else:
-            print("[OK] GEMINI_API_KEY is configured")
+            print("[OK] OPENROUTER_API_KEY is configured")
     else:
-        print("[!] GEMINI_API_KEY not set (required for AI suggestions)")
+        print("[!] OPENROUTER_API_KEY not set (required for AI suggestions via Gemini 2.0 Flash)")
     
     if camera_index:
         print(f"[OK] CAMERA_INDEX is set to {camera_index}")

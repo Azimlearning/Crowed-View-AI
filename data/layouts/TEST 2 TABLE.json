@@ -1,0 +1,113 @@
+{
+  "name": "TEST 2 TABLE",
+  "zones": [
+    {
+      "name": "VIP",
+      "seats": [
+        {
+          "id": "Seat-6463",
+          "x": 233,
+          "y": 89,
+          "width": 89,
+          "height": 79
+        },
+        {
+          "id": "Seat-6158",
+          "x": 230,
+          "y": 173,
+          "width": 92,
+          "height": 70
+        },
+        {
+          "id": "Seat-9488",
+          "x": 227,
+          "y": 234,
+          "width": 94,
+          "height": 95
+        },
+        {
+          "id": "Seat-1925",
+          "x": 226,
+          "y": 324,
+          "width": 103,
+          "height": 79
+        },
+        {
+          "id": "Seat-519",
+          "x": 137,
+          "y": 60,
+          "width": 80,
+          "height": 64
+        },
+        {
+          "id": "Seat-2820",
+          "x": 118,
+          "y": 138,
+          "width": 89,
+          "height": 72
+        },
+        {
+          "id": "Seat-2095",
+          "x": 96,
+          "y": 221,
+          "width": 100,
+          "height": 100
+        },
+        {
+          "id": "Seat-5756",
+          "x": 58,
+          "y": 309,
+          "width": 100,
+          "height": 100
+        }
+      ]
+    },
+    {
+      "name": "Standard",
+      "seats": [
+        {
+          "id": "Seat-147",
+          "x": 341,
+          "y": -1,
+          "width": 89,
+          "height": 145
+        },
+        {
+          "id": "Seat-9302",
+          "x": 319,
+          "y": 120,
+          "width": 109,
+          "height": 149
+        },
+        {
+          "id": "Seat-2645",
+          "x": 339,
+          "y": 283,
+          "width": 116,
+          "height": 154
+        },
+        {
+          "id": "Seat-8327",
+          "x": 441,
+          "y": 20,
+          "width": 97,
+          "height": 146
+        },
+        {
+          "id": "Seat-4594",
+          "x": 454,
+          "y": 132,
+          "width": 120,
+          "height": 108
+        },
+        {
+          "id": "Seat-256",
+          "x": 451,
+          "y": 233,
+          "width": 123,
+          "height": 132
+        }
+      ]
+    }
+  ]
+}

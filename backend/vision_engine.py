@@ -20,6 +20,8 @@ import json
 import time
 import threading
 from datetime import datetime, timedelta
+import io
+import random
 from math import sqrt
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional
@@ -40,6 +42,7 @@ class VisionEngine:
     def __init__(self, seating_map_path: str, config_path: str):
         """Initialize the vision engine with configuration."""
         self.seating_map_path = seating_map_path
+        self._video_path = os.getenv("VIDEO_FILE_PATH")
         self.config_path = config_path
         self.model = None
         self.seats: Dict[str, Seat] = {}
@@ -47,13 +50,18 @@ class VisionEngine:
         self.config: EventConfig = None
         self.lock = threading.Lock()
         self.running = False
-        self.cap = None
+        self.cap: Optional[cv2.VideoCapture] = None
         self._last_frame = None  # for debug snapshot (single frame, not history)
-        self._is_video_file = False  # Track if using video file instead of camera
-        self._last_person_detections = None  # Store last detections for visualization
-        self._detection_roi = None  # (x_min, y_min, x_max, y_max) for ROI-based YOLO; None = full frame
+        self._is_video_file: bool = False  # Track if using video file instead of camera
+        self._last_person_detections: Optional[List[Tuple[int, int, int, int]]] = None
+        self._detection_roi: Optional[tuple] = None  # (x_min, y_min, x_max, y_max); None = full frame
         self._prev_gray = None  # Last frame grayscale (blurred) for motion check
-        self._last_forced_detection_time = 0.0  # When we last ran YOLO (for 30s forced interval)
+        self._last_forced_detection_time: float = 0.0  # When we last ran YOLO (for 30s forced interval)
+        self._current_source_type: str = "camera"  # "camera" or "video"
+        self._pending_source_type: Optional[str] = None  # thread-safe source switching flag
+        self._frame_subscribers: list = []
+        self._rtsp_connected: bool = False
+        self._rtsp_error_message: Optional[str] = None
 
         # Temporal tracking for new occupancy logic
         self._seat_first_overlap_time: Dict[str, Optional[datetime]] = {}  # When 60% overlap first started
@@ -237,8 +245,9 @@ class VisionEngine:
             return True
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         blurred = cv2.GaussianBlur(gray, (21, 21), 0)
-        if self._prev_gray is None:
-            self._prev_gray = blurred.copy()
+        if self._prev_gray is None or blurred is None or self._prev_gray.shape != blurred.shape:
+            if blurred is not None:
+                self._prev_gray = blurred.copy()
             return True
         diff = cv2.absdiff(self._prev_gray, blurred)
         _, thresh = cv2.threshold(diff, 25, 255, cv2.THRESH_BINARY)
@@ -458,7 +467,7 @@ class VisionEngine:
             if roi_frame.size == 0:
                 return []
             results = self.model(roi_frame, verbose=False)
-            offset_x, offset_y = x_min, y_min
+            offset_x, offset_y = int(x_min), int(y_min)
         else:
             results = self.model(frame, verbose=False)
             offset_x, offset_y = 0, 0
@@ -530,20 +539,22 @@ class VisionEngine:
                 self._rtsp_error_message = "Could not open RTSP stream. Check URL, safety code, or network."
                 logger.error("Failed to connect to RTSP stream. Falling back to local webcam/file.")
 
-        # Check for video file path in environment variable
+        # Check for video file path if requested or if it's the only option
         video_path = os.getenv("VIDEO_FILE_PATH")
-        if video_path and Path(video_path).exists():
+        if self._current_source_type == "video" and video_path and Path(video_path).exists():
             cap = cv2.VideoCapture(video_path)
             if cap.isOpened():
                 self.cap = cap
                 self._is_video_file = True
-                logger.info(f"Video file opened: {video_path}")
+                logger.info(f"Video file opened for demo: {video_path}")
                 return True
             else:
-                logger.warning(f"Could not open video file: {video_path}, falling back to camera")
+                logger.error(f"Could not open video file: {video_path}")
+                self._current_source_type = "camera" # Fallback
         
-        # Try to open webcam
-        self._is_video_file = False
+        # Try to open webcam (only if not forcing video)
+        if self._current_source_type == "camera":
+            self._is_video_file = False
         try:
             env_idx = os.getenv("CAMERA_INDEX")
             if env_idx is not None:
@@ -585,43 +596,75 @@ class VisionEngine:
             return
         
         # Set camera resolution (optional, adjust as needed)
-        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        if self.cap is not None:
+            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         
         self.running = True
         last_detection_time = 0
         
         try:
+            frame_count = 0
             while self.running:
+                # --- Handle pending source switch (inside lock, briefly) ---
+                with self.lock:
+                    if self._pending_source_type is not None:
+                        logger.info(f"Executing pending source switch to: {self._pending_source_type}")
+                        if self.cap is not None:
+                            try:
+                                self.cap.release()
+                            except:
+                                pass
+                            self.cap = None
+                        self._current_source_type = str(self._pending_source_type)
+                        self._pending_source_type = None
+                        frame_count = 0
+                        self._prev_gray = None  # Reset motion history for new resolution
+
+                    if self.cap is None or not self.cap.isOpened():
+                        if not self._open_webcam():
+                            logger.error("Could not recover camera/video source")
+                            time.sleep(2)
+                            continue
+                
+                # --- Read frame OUTSIDE the lock ---
+                # This prevents lock contention with get_latest_frame_jpeg() during JPEG polls
+                if self.cap is None:
+                    continue
                 ret, frame = self.cap.read()
+                frame_count += 1
+
                 if not ret:
                     if self._is_video_file:
-                        # Video file ended, restart from beginning
-                        logger.info("Video file ended, restarting from beginning")
-                        self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                        ret, frame = self.cap.read()
-                        if not ret:
-                            logger.error("Failed to restart video file")
-                            break
+                        logger.info("Video file ended, restarting from beginning (full re-open)")
+                        if self.cap is not None:
+                            try:
+                                self.cap.release()
+                            except:
+                                pass
+                        self.cap = cv2.VideoCapture(self._video_path)
+                        continue
                     else:
                         logger.warning("Failed to read frame from webcam")
                         time.sleep(1)
                         continue
+                
+                # Update latest frame for live stream (smooth feed) - DO EVERY FRAME
+                if frame is not None:
+                    with self.lock:
+                        self._last_frame = frame.copy()
                 
                 current_time = time.time()
                 elapsed = current_time - last_detection_time
                 
                 # Only run detection at specified interval
                 if elapsed >= self.config.detection_interval_seconds:
-                    # Make a copy of frame for detection (outside lock for performance)
-                    detection_frame = frame.copy()
+                    # Make a copy of frame for detection
+                    detection_frame = cv2.resize(frame, (640, 480))
                     
-                    with self.lock:
-                        # Update latest frame for live stream (smooth feed)
-                        self._last_frame = frame.copy()
-                        
-                        # Check if frame is valid (not black/closed camera)
-                        if not self._is_frame_valid(detection_frame):
+                    # Run processing outside the lock as much as possible
+                    if not self._is_frame_valid(detection_frame):
+                        with self.lock:
                             # Frame is too dark/invalid - mark all seats as Empty
                             for seat in self.seats.values():
                                 was_occupied = seat.status == "Occupied"
@@ -633,45 +676,48 @@ class VisionEngine:
                                     seat.last_empty_time = datetime.now()
                                 seat.is_actionable = False
                             logger.warning("Frame invalid (too dark) - all seats marked Empty")
+                    else:
+                        # Motion-based skip: when scene is static, skip YOLO; run at least every 30s
+                        has_motion = self._has_motion(detection_frame)
+                        force_interval = 30
+                        time_since_forced = current_time - self._last_forced_detection_time
+                        skip_yolo = (not has_motion) and (time_since_forced < force_interval)
+                        if skip_yolo:
+                            logger.debug("No motion; skipping YOLO (keeping previous seat state)")
+                            # Even when skipping, we still need to progress temporal timers
+                            for seat in self.seats.values():
+                                last_overlap = self._seat_last_overlap.get(seat.id, 0.0)
+                                self.update_seat_status(seat, last_overlap)
                         else:
-                            # Motion-based skip: when scene is static, skip YOLO; run at least every 30s
-                            has_motion = self._has_motion(detection_frame)
-                            force_interval = 30
-                            time_since_forced = current_time - self._last_forced_detection_time
-                            skip_yolo = (not has_motion) and (time_since_forced < force_interval)
-                            if skip_yolo:
-                                logger.debug("No motion; skipping YOLO (keeping previous seat state)")
-                                # Even when skipping, we still need to progress temporal timers
-                                for seat in self.seats.values():
-                                    last_overlap = self._seat_last_overlap.get(seat.id, 0.0)
-                                    self.update_seat_status(seat, last_overlap)
-                            else:
-                                person_detections = self.detect_persons(detection_frame)
-                                # Store detections for overlay drawing
-                                self._last_person_detections = person_detections
-                                debug = getattr(self.config, 'debug_detection', False)
-                                if debug:
-                                    logger.debug(f"Detected {len(person_detections)} persons")
-                                
-                                # Compute cumulative overlap for each seat and update status
-                                for seat in self.seats.values():
-                                    overlap = self.compute_seat_overlap(seat, person_detections)
-                                    self._seat_last_overlap[seat.id] = overlap
-                                    self.update_seat_status(seat, overlap)
-                                    
-                                    if debug:
-                                        logger.debug(
-                                            f"Seat {seat.id}: overlap={overlap:.2%}, "
-                                            f"status={seat.status}, "
-                                            f"vacancy_timer={'active' if seat.vacancy_timer_start else 'none'}"
-                                        )
-                                
-                                self._last_forced_detection_time = current_time
+                            person_detections = self.detect_persons(detection_frame)
+                            # Store detections for overlay drawing
+                            self._last_person_detections = person_detections
+                            debug = getattr(self.config, 'debug_detection', False)
+                            if debug:
+                                logger.debug(f"Detected {len(person_detections)} persons")
                             
-                            # Always update actionable flags — runs after both YOLO and no-motion paths
+                            # Compute cumulative overlap for each seat and update status
+                            for seat in self.seats.values():
+                                overlap = self.compute_seat_overlap(seat, person_detections)
+                                self._seat_last_overlap[seat.id] = overlap
+                                self.update_seat_status(seat, overlap)
+                                
+                                if debug:
+                                    logger.debug(
+                                        f"Seat {seat.id}: overlap={overlap:.2%}, "
+                                        f"status={seat.status}, "
+                                        f"vacancy_timer={'active' if seat.vacancy_timer_start else 'none'}"
+                                    )
+                            
+                            with self.lock:
+                                self._last_forced_detection_time = current_time
+                        
+                        # Always update actionable flags
+                        with self.lock:
                             self.update_actionable_flags()
-                            # Take a history snapshot every 5 minutes for AI analytics
-                            self.take_history_snapshot()
+                        
+                        # Take a history snapshot (safe inside lock or has its own)
+                        self.take_history_snapshot()
                     
                     last_detection_time = current_time
                     logger.debug(f"Detection completed at {datetime.now().strftime('%H:%M:%S')}")
@@ -683,8 +729,8 @@ class VisionEngine:
                 # Small sleep to prevent excessive CPU usage
                 time.sleep(0.1)
         
-        except KeyboardInterrupt:
-            logger.info("Detection loop interrupted")
+        except Exception as e:
+            logger.error(f"Detection loop crashed: {e}", exc_info=True)
         finally:
             self.cleanup()
 
@@ -692,7 +738,7 @@ class VisionEngine:
     # Visualization
     # -----------------------------------------------------------------------
 
-    def _draw_seat_overlay(self, img, person_detections: List[Tuple[int, int, int, int]] = None):
+    def _draw_seat_overlay(self, img, person_detections: Optional[List[Tuple[int, int, int, int]]] = None):
         """Draw seat rectangles and labels on image (mutates img)."""
         debug = getattr(self.config, 'debug_detection', False)
         
@@ -731,7 +777,6 @@ class VisionEngine:
             if self._last_frame is None:
                 return None
             img = self._last_frame.copy()
-            # Get last person detections if available (stored during detection)
             person_detections = getattr(self, '_last_person_detections', None)
         self._draw_seat_overlay(img, person_detections)
         _, buf = cv2.imencode(".png", img)
@@ -744,7 +789,6 @@ class VisionEngine:
                 if self._last_frame is None:
                     return None
                 img = self._last_frame.copy()
-                # Get last person detections if available
                 person_detections = getattr(self, '_last_person_detections', None)
             
             self._draw_seat_overlay(img, person_detections)
@@ -774,10 +818,25 @@ class VisionEngine:
     def cleanup(self):
         """Clean up resources."""
         self.running = False
-        if self.cap:
-            self.cap.release()
+        if self.cap is not None:
+            try:
+                self.cap.release()
+            except:
+                pass
+            self.cap = None
         cv2.destroyAllWindows()
         logger.info("Vision engine cleaned up")
+
+    def switch_source(self, source_type: str):
+        """Switch between camera and video file demo mode (thread-safe)."""
+        if source_type not in ["camera", "video"]:
+            logger.error(f"Invalid source type requested: {source_type}")
+            return False
+            
+        with self.lock:
+            logger.info(f"Queueing source switch to {source_type}...")
+            self._pending_source_type = source_type
+            return True
 
     # -----------------------------------------------------------------------
     # Runtime config update
@@ -802,7 +861,11 @@ class VisionEngine:
             
             self._load_seating_map()
             self._compute_detection_roi()
-            logger.info(f"Loaded {len(self.seats)} seats across {len(self.zones)} zones.")
+            self._last_forced_detection_time = 0  # Force immediate YOLO run
+            
+            seat_ids = list(self.seats.keys())
+            logger.info(f"Seating map reloaded: {len(seat_ids)} seats across {len(self.zones)} zones.")
+            logger.info(f"Active Seat IDs: {seat_ids}")
 
 def start_vision_engine(seating_map_path: str, config_path: str) -> VisionEngine:
     """Start the vision engine in a background thread."""

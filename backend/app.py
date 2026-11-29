@@ -23,7 +23,7 @@ import base64
 
 from models import (
     SeatStatusResponse, ZoneStatsResponse, SuggestionRequest, SuggestionResponse,
-    ConfigUpdateRequest, Seat, Zone
+    ConfigUpdateRequest, Seat, Zone, SourceUpdateRequest
 )
 from logger_config import setup_logging, get_logger
 from vision_engine import VisionEngine
@@ -109,6 +109,31 @@ async def get_rtsp_status():
         "connected": getattr(vision_engine, '_rtsp_connected', False),
         "error": getattr(vision_engine, '_rtsp_error_message', None)
     }
+
+
+@app.get("/api/source")
+async def get_source():
+    """Get current vision source (camera or video)."""
+    if not vision_engine:
+        raise HTTPException(status_code=503, detail="Vision engine not initialized")
+    
+    return {
+        "source": getattr(vision_engine, '_current_source_type', 'camera'),
+        "video_path": os.getenv("VIDEO_FILE_PATH")
+    }
+
+
+@app.post("/api/source")
+async def update_source(request: SourceUpdateRequest):
+    """Switch vision source between camera and video demo."""
+    if not vision_engine:
+        raise HTTPException(status_code=503, detail="Vision engine not initialized")
+    
+    success = vision_engine.switch_source(request.source)
+    if not success:
+        raise HTTPException(status_code=400, detail=f"Failed to switch to {request.source}")
+        
+    return {"message": f"Successfully switched to {request.source}", "source": request.source}
 
 
 @app.get("/api/debug-seat-map", response_class=Response)

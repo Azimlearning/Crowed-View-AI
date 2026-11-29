@@ -34,7 +34,7 @@ const SeatGrid = ({ seats, onSeatClick, config, isEditingLayout }) => {
   }, []);
 
   // Pointer events for drag and drop
-  const handlePointerDown = (e, seatId) => {
+  const handlePointerDown = (e, seat) => {
     if (!isEditingLayout) return;
 
     // Prevent default to avoid selection issues while dragging
@@ -44,11 +44,11 @@ const SeatGrid = ({ seats, onSeatClick, config, isEditingLayout }) => {
     const startX = e.clientX;
     const startY = e.clientY;
 
-    // Get current position or default to 0,0
-    const currentPos = layout[seatId] || { x: 0, y: 0 };
+    // Get current position or default to seat.x, seat.y
+    const currentPos = layout[seat.id] ?? { x: seat.x, y: seat.y };
 
     setDraggingSeat({
-      id: seatId,
+      id: seat.id,
       startX,
       startY,
       initialX: currentPos.x,
@@ -149,21 +149,51 @@ const SeatGrid = ({ seats, onSeatClick, config, isEditingLayout }) => {
     return 1; // Default square
   };
 
+  const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
+  const CAMERA_W = 640;
+  const CAMERA_H = 480;
+
+  // Track container size for scaling
+  useEffect(() => {
+    if (!gridRef.current) return;
+    
+    const observer = new ResizeObserver(entries => {
+      for (let entry of entries) {
+        setContainerSize({
+          width: entry.contentRect.width,
+          height: entry.contentRect.height
+        });
+      }
+    });
+    
+    observer.observe(gridRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const scaleX = containerSize.width > 0 ? containerSize.width / CAMERA_W : 1;
+  const scaleY = containerSize.height > 0 ? containerSize.height / CAMERA_H : 1;
+
   return (
     <div className="seat-grid-container">
-      {Object.entries(seatsByZone).map(([zoneName, zoneSeats]) => (
+      {Object.entries(seatsByZone).map(([zoneName, zoneSeats], zoneIndex) => (
         <div key={zoneName} className="zone-section">
           <h2 className="zone-title">{zoneName} Zone ({zoneSeats.length} seats)</h2>
           <div
             className="seat-grid"
-            ref={gridRef}
+            ref={zoneIndex === 0 ? gridRef : null}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerLeave={handlePointerUp}
             style={{
               position: 'relative',
-              minHeight: '600px', // Ensure enough space for absolute positioning
-              touchAction: 'none' // Prevent scrolling while dragging on touch devices
+              width: '100%',
+              aspectRatio: '640 / 480',
+              backgroundColor: '#0f172a',
+              backgroundImage: 'radial-gradient(#1e293b 1px, transparent 1px)',
+              backgroundSize: '20px 20px',
+              borderRadius: '8px',
+              overflow: 'hidden',
+              touchAction: 'none'
             }}>
             {zoneSeats.map((seat, index) => {
               const countdown = getGraceCountdown(seat);
@@ -178,11 +208,11 @@ const SeatGrid = ({ seats, onSeatClick, config, isEditingLayout }) => {
                     backgroundColor: getSeatColor(seat),
                     cursor: isEditingLayout ? (draggingSeat?.id === seat.id ? 'grabbing' : 'grab') : (seat.is_actionable ? 'pointer' : 'default'),
                     position: 'absolute',
-                    // If we have a saved layout, use it. Otherwise, generate a default grid fallback.
-                    left: layout[seat.id] ? `${layout[seat.id].x}px` : `${(index % 8) * 130 + 16}px`,
-                    top: layout[seat.id] ? `${layout[seat.id].y}px` : `${Math.floor(index / 8) * 130 + 16}px`,
-                    width: '120px',
-                    height: '120px',
+                    // If we have a saved layout, use it. Otherwise, use the actual backend coordinates.
+                    left: `${((layout[seat.id]?.x ?? seat.x) * scaleX)}px`,
+                    top:  `${((layout[seat.id]?.y ?? seat.y) * scaleY)}px`,
+                    width: `${(seat.width || 120) * scaleX}px`,
+                    height: `${(seat.height || 120) * scaleY}px`,
                     padding: '12px',
                     borderRadius: '8px',
                     boxShadow: (hoveredSeat === seat.id || draggingSeat?.id === seat.id) ? '0 4px 16px rgba(0,0,0,0.4)' : '0 2px 4px rgba(0,0,0,0.2)',
@@ -209,7 +239,7 @@ const SeatGrid = ({ seats, onSeatClick, config, isEditingLayout }) => {
                        if (!isEditingLayout && seat.is_actionable && onSeatClick) onSeatClick(seat);
                      }
                    }}
-                   onPointerDown={(e) => handlePointerDown(e, seat.id)}
+                   onPointerDown={(e) => handlePointerDown(e, seat)}
                  >
                    <span className="seat-id" style={{ fontSize: '12px', textAlign: 'center' }}>
                     {seat.id}

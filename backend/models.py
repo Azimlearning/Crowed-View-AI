@@ -95,3 +95,8 @@ class ConfigUpdateRequest(BaseModel):
     vacancy_grace_period_minutes: Optional[int] = None
     testing_mode: Optional[bool] = None
     detection_interval_seconds: Optional[int] = None
+
+
+class SourceUpdateRequest(BaseModel):
+    """Request body for vision source updates."""
+    source: str = Field(description="Vision source: 'camera' or 'video'")

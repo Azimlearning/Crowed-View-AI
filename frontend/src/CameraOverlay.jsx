@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import './CameraOverlay.css';
 
 const NATIVE_WIDTH = 640;
@@ -10,6 +10,8 @@ const CameraOverlay = ({ seats = [], onSeatClick, config, isEditingLayout, onSea
     const [hoveredSeat, setHoveredSeat] = useState(null);
     const [streamError, setStreamError] = useState(false);
     const [retryCount, setRetryCount] = useState(0);
+    const [streamSrc, setStreamSrc] = useState(`/api/camera-stream?t=${Date.now()}`);
+    const streamIntervalRef = useRef(null);
 
     const [draggingSeat, setDraggingSeat] = useState(null);
     const [resizingSeat, setResizingSeat] = useState(null);
@@ -45,6 +47,12 @@ const CameraOverlay = ({ seats = [], onSeatClick, config, isEditingLayout, onSea
 
         return () => observer.disconnect();
     }, []);
+
+    // The backend provides a persistent MJPEG stream, so we only need to set the source once.
+    // Refreshing with a timestamp every 100ms creates a "DOS loop" that crashes the server.
+    useEffect(() => {
+        setStreamSrc(`/api/camera-stream?t=${Date.now()}`);
+    }, [retryCount]);
 
     const handlePointerDown = (e, seat, isResize = false) => {
         if (!isEditingLayout) return;
@@ -174,8 +182,7 @@ const CameraOverlay = ({ seats = [], onSeatClick, config, isEditingLayout, onSea
                     onPointerLeave={handlePointerUp}
                 >
                     <img
-                        key={retryCount}
-                        src={`/api/camera-stream?t=${Date.now()}`}
+                        src={streamSrc}
                         alt="Live webcam feed with seat overlay"
                         className="camera-overlay-image"
                         onError={() => setStreamError(true)}

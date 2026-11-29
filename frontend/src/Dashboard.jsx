@@ -41,6 +41,7 @@ const Dashboard = () => {
   const [wsStatus, setWsStatus] = useState('connecting');
   const wsRef = useRef(null);
   const wsReconnectTimer = useRef(null);
+  const ignoreWsUpdatesUntil = useRef(0);
 
   // Load initial config
   useEffect(() => {
@@ -103,6 +104,7 @@ const Dashboard = () => {
       ws.onopen = () => { if (!cancelled) setWsStatus('live'); };
       ws.onmessage = (event) => {
         if (cancelled) return;
+        if (Date.now() < ignoreWsUpdatesUntil.current) return;
         try {
           const msg = JSON.parse(event.data);
           if (msg.type === 'seats_update' && Array.isArray(msg.seats)) {
@@ -194,6 +196,8 @@ const Dashboard = () => {
   const handleSaveLayout = async () => {
     try {
       setLoading(true);
+      ignoreWsUpdatesUntil.current = Date.now() + 5000;
+      
       const zoneMap = {};
       zones.forEach(z => (zoneMap[z.zone_name] = []));
       editedSeats.forEach(seat => {
@@ -217,6 +221,9 @@ const Dashboard = () => {
 
       if (!response.ok) throw new Error('Failed to save layout');
       setIsEditingLayout(false);
+      
+      // Wait 1.5s for backend to reload seating map, then force a clean fetch
+      await new Promise(resolve => setTimeout(resolve, 1500));
       await fetchData();
     } catch (err) {
       console.error(err);

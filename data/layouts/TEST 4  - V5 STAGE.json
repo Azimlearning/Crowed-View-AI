@@ -1,0 +1,197 @@
+{
+  "name": "TEST 4  - V5 STAGE",
+  "zones": [
+    {
+      "name": "VIP",
+      "seats": [
+        {
+          "id": "Seat-8785",
+          "x": 146,
+          "y": 263,
+          "width": 42,
+          "height": 55
+        },
+        {
+          "id": "Seat-9481",
+          "x": 191,
+          "y": 264,
+          "width": 36,
+          "height": 54
+        },
+        {
+          "id": "Seat-5671",
+          "x": 229,
+          "y": 278,
+          "width": 40,
+          "height": 55
+        },
+        {
+          "id": "Seat-6925",
+          "x": 120,
+          "y": 360,
+          "width": 40,
+          "height": 55
+        },
+        {
+          "id": "Seat-5128",
+          "x": 165,
+          "y": 382,
+          "width": 38,
+          "height": 53
+        },
+        {
+          "id": "Seat-2147",
+          "x": 206,
+          "y": 393,
+          "width": 43,
+          "height": 57
+        },
+        {
+          "id": "Seat-5386",
+          "x": 368,
+          "y": 263,
+          "width": 44,
+          "height": 53
+        },
+        {
+          "id": "Seat-8801",
+          "x": 431,
+          "y": 268,
+          "width": 43,
+          "height": 59
+        },
+        {
+          "id": "Seat-4955",
+          "x": 487,
+          "y": 264,
+          "width": 49,
+          "height": 60
+        },
+        {
+          "id": "Seat-8572",
+          "x": 551,
+          "y": 285,
+          "width": 43,
+          "height": 49
+        },
+        {
+          "id": "Seat-4054",
+          "x": 356,
+          "y": 400,
+          "width": 45,
+          "height": 62
+        },
+        {
+          "id": "Seat-6026",
+          "x": 405,
+          "y": 405,
+          "width": 49,
+          "height": 62
+        },
+        {
+          "id": "Seat-1444",
+          "x": 519,
+          "y": 434,
+          "width": 47,
+          "height": 61
+        },
+        {
+          "id": "Seat-5328",
+          "x": 465,
+          "y": 423,
+          "width": 43,
+          "height": 51
+        },
+        {
+          "id": "Seat-9287",
+          "x": 530,
+          "y": -10,
+          "width": 79,
+          "height": 82
+        }
+      ]
+    },
+    {
+      "name": "Standard",
+      "seats": [
+        {
+          "id": "Seat-147",
+          "x": 103,
+          "y": 56,
+          "width": 53,
+          "height": 63
+        },
+        {
+          "id": "Seat-6937",
+          "x": 155,
+          "y": 48,
+          "width": 41,
+          "height": 63
+        },
+        {
+          "id": "Seat-6857",
+          "x": 192,
+          "y": 47,
+          "width": 48,
+          "height": 62
+        },
+        {
+          "id": "Seat-5596",
+          "x": 107,
+          "y": 161,
+          "width": 48,
+          "height": 65
+        },
+        {
+          "id": "Seat-4726",
+          "x": 148,
+          "y": 156,
+          "width": 48,
+          "height": 66
+        },
+        {
+          "id": "Seat-2852",
+          "x": 190,
+          "y": 146,
+          "width": 55,
+          "height": 67
+        },
+        {
+          "id": "Seat-5487",
+          "x": 339,
+          "y": 2,
+          "width": 70,
+          "height": 78
+        },
+        {
+          "id": "Seat-1805",
+          "x": 410,
+          "y": -40,
+          "width": 102,
+          "height": 122
+        },
+        {
+          "id": "Seat-3462",
+          "x": 344,
+          "y": 125,
+          "width": 73,
+          "height": 94
+        },
+        {
+          "id": "Seat-4698",
+          "x": 414,
+          "y": 99,
+          "width": 87,
+          "height": 114
+        },
+        {
+          "id": "Seat-3724",
+          "x": 504,
+          "y": 87,
+          "width": 86,
+          "height": 122
+        }
+      ]
+    }
+  ]
+}

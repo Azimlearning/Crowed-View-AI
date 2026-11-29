@@ -26,10 +26,10 @@
 
 **Venue Intelligence AI** is a proof-of-concept system that uses computer vision and AI to monitor seat occupancy in real-time and provide operational recommendations. The system combines:
 
-- **YOLOv8-Nano** for person detection via webcam
-- **FastAPI** backend for real-time processing
-- **React** dashboard for visualization
-- **Google Gemini API** for AI-generated operational suggestions
+- **YOLOv8-Nano** for person detection (Webcam, RTSP, or Video)
+- **FastAPI** backend with OpenRouter integration
+- **React** dashboard for real-time digital twin visualization
+- **Google Gemini 2.0 Flash** for AI-generated operational and energy insights
 
 The system operates at **TRL 3** (Technology Readiness Level 3), demonstrating feasibility in a controlled environment.
 
@@ -45,10 +45,10 @@ The system operates at **TRL 3** (Technology Readiness Level 3), demonstrating f
 | **ASGI Server** | Uvicorn | 0.24.0 | Production ASGI server |
 | **Computer Vision** | Ultralytics YOLOv8 | 8.1.0 | Person detection model |
 | **Image Processing** | OpenCV | ≥4.10.0 | Camera capture & image manipulation |
-| **AI Integration** | Google Generative AI | 0.3.1 | Gemini API client |
+| **AI Integration** | OpenAI / OpenRouter | 1.0.0+ | Gemini 2.0 Flash client |
 | **Data Validation** | Pydantic | ≥2.9.0 | Request/response models |
 | **Environment Config** | python-dotenv | 1.0.0 | Environment variable management |
-| **Language** | Python | 3.8+ | Backend programming language |
+| **Language** | Python | 3.12+ | Backend programming language |
 
 ### Frontend Stack
 
@@ -64,7 +64,7 @@ The system operates at **TRL 3** (Technology Readiness Level 3), demonstrating f
 | Component | Technology | Purpose |
 |-----------|-----------|---------|
 | **Object Detection** | YOLOv8-Nano | Person detection (class 0 from COCO dataset) |
-| **LLM** | Google Gemini 1.5 Flash | Operational suggestion generation |
+| **LLM** | Google Gemini 2.0 Flash | Operational & energy suggestion generation |
 | **Model Size** | ~6MB | YOLOv8-Nano checkpoint |
 
 ### Infrastructure
@@ -161,13 +161,14 @@ The system operates at **TRL 3** (Technology Readiness Level 3), demonstrating f
    └─ Begins polling backend every 5 seconds
 
 3. Detection Cycle (Every 7 seconds)
-   ├─ Capture frame from webcam (640×480)
+   ├─ Capture frame from Source (640×480)
    ├─ Run YOLOv8 inference → Detect persons (class 0)
    ├─ For each seat:
-   │   ├─ Check if person center within detection radius (75px)
-   │   ├─ Update stability counter
-   │   └─ Change status only after 3 consecutive confirmations
-   └─ Update actionable flags based on empty duration
+   │   ├─ Check area overlap percentage
+   │   └─ Update temporal confirmation status:
+   │       ├─ **Occupancy**: 60% overlap sustained for 30s
+   │       └─ **Vacancy**: 20 min grace period after person leaves
+   └─ Update actionable flags (bypassed in Testing Mode)
 
 4. Dashboard Display
    ├─ Frontend polls /api/seats and /api/zones
@@ -205,23 +206,23 @@ The system operates at **TRL 3** (Technology Readiness Level 3), demonstrating f
 
 ### 1. Real-Time Seat Detection
 
-**Function:** `VisionEngine.detect_persons()`
-- Uses YOLOv8-Nano to detect persons in camera frame
-- Filters for class 0 (person) from COCO dataset
-- Returns bounding boxes as (x1, y1, x2, y2) tuples
+**Function:** `VisionEngine.compute_seat_overlap()`
+- Calculates the intersection area between person bounding boxes and pre-defined seat rectangles.
+- Returns an overlap percentage (0.0 to 1.0).
+- Supports multiple person detections contributing to a single seat area.
 
-**Function:** `VisionEngine.check_seat_occupancy()`
-- Calculates person bounding box center
-- Checks if center is within `seat_detection_radius_pixels` (default: 75px)
-- Returns boolean: occupied or not
+**Function:** `VisionEngine.update_seat_status()`
+- Sustained Overlap Rule: Requires 60% overlap (`occupancy_overlap_threshold`) sustained for 30 seconds (`occupancy_confirmation_seconds`) before marking a seat as "Occupied".
+- Vacancy Grace Period: 20-minute timer (`vacancy_grace_period_minutes`) starts when overlap drops below threshold. Status remains "Occupied" until timer expires or overlap returns.
+- Testing Mode: Bypasses all temporal confirmation for instant status updates.
 
 ### 2. Stability Counter System
 
 **Function:** `VisionEngine.update_seat_status()`
-- Prevents flickering from transient detections
-- Requires `stability_required_scans` (default: 3) consecutive identical results
-- Only updates status after threshold is met
-- **Trade-off:** Adds ~21 seconds delay (3 scans × 7 seconds) but prevents false positives
+- Prevents flickering and transient detections via temporal confirmation.
+- **Occupancy Delay:** 30 seconds of sustained overlap.
+- **Vacancy Delay:** 20 minute grace period (configurable).
+- **Trade-off:** Focuses on high-confidence occupancy for long-duration events rather than instant reactions.
 
 ### 3. Time-Based Actionable Flagging
 
@@ -235,11 +236,11 @@ The system operates at **TRL 3** (Technology Readiness Level 3), demonstrating f
 ### 4. AI-Powered Suggestions
 
 **Function:** `app.get_suggestions()` (POST endpoint)
-- Collects zone statistics (empty percentage, duration)
-- Constructs prompt with event context
-- Calls Gemini 1.5 Flash API
-- Parses response into 2-3 actionable suggestions
-- Returns formatted suggestions to frontend
+- Collects zone statistics (empty percentage, average duration).
+- Constructs prompt with event context and specific request for **Energy Sustainability** and **Smart Venue Management** insights.
+- Calls Gemini 2.0 Flash via OpenRouter.
+- Parses response into exactly 3 categorized actionable suggestions (e.g., [Energy], [Venue]).
+- Returns formatted suggestions to frontend.
 
 ### 5. Zone Statistics Aggregation
 
@@ -268,19 +269,18 @@ The system operates at **TRL 3** (Technology Readiness Level 3), demonstrating f
 ### Detection Data Flow
 
 ```
-Webcam Frame (640×480)
+Webcam/Video Frame (640×480)
     ↓
 YOLOv8 Inference
     ↓
 Person Detections [(x1,y1,x2,y2), ...]
     ↓
 For each Seat:
-    ├─ Calculate person center
-    ├─ Check distance to seat (x, y)
-    └─ Update stability counter
+    ├─ Compute Area Overlap %
+    └─ Update Temporal Logic
     ↓
-After 3 confirmations:
-    ├─ Update seat.status
+After Temporal Confirmation:
+    ├─ Update seat.status (Occupied/Empty)
     ├─ Update last_empty_time
     └─ Check actionable threshold
     ↓
@@ -393,17 +393,20 @@ Frontend displays modal
     {"name": "Standard", "empty_threshold_minutes": 15}
   ],
   "detection_interval_seconds": 7,
-  "stability_required_scans": 3,
-  "seat_detection_radius_pixels": 75
+  "occupancy_overlap_threshold": 0.6,
+  "occupancy_confirmation_seconds": 30,
+  "vacancy_grace_period_minutes": 20,
+  "person_detection_confidence_threshold": 0.3
 }
 ```
 
 **Configuration Parameters:**
 - `event_type`: Used in AI prompt context
 - `zones`: Zone-specific empty duration thresholds
-- `detection_interval_seconds`: How often to run detection (7s default)
-- `stability_required_scans`: Consecutive scans needed for status change (3 default)
-- `seat_detection_radius_pixels`: Detection radius around seat coordinate (75px default)
+- `detection_interval_seconds`: Loop interval
+- `occupancy_overlap_threshold`: Required overlap (0.6 = 60%)
+- `occupancy_confirmation_seconds`: Time to confirm occupancy (30s)
+- `vacancy_grace_period_minutes`: Grace period before empty (20m)
 
 ### Seating Map (`data/seating_map.json`)
 
@@ -442,51 +445,38 @@ CAMERA_INDEX=0  # Optional: force specific camera index
 ### Step-by-Step Detection Process
 
 1. **Frame Capture**
-   - Capture frame from webcam at 640×480 resolution
-   - Store copy for debug visualization
+   - Capture frame from source (Webcam, RTSP, or Video)
+   - Resize to 640×480 for consistency
 
 2. **Person Detection**
    - Run YOLOv8-Nano inference on frame
-   - Filter detections for class 0 (person)
-   - Extract bounding boxes: (x1, y1, x2, y2)
+   - ROI-based detection: Focus on areas containing seats to optimize CPU
+   - Motion-skip Optimization: Skip YOLO if scene is static (every ~30s force)
 
 3. **Seat Occupancy Check**
    For each seat:
    ```
-   seat_center = (seat.x, seat.y)
-   radius = config.seat_detection_radius_pixels
-   
-   For each person detection:
-       person_center = ((x1+x2)/2, (y1+y2)/2)
-       distance = sqrt((person_center.x - seat.x)² + (person_center.y - seat.y)²)
-       
-       If distance <= radius:
-           seat is occupied
+   intersection_area = area(seat_rect ∩ person_bboxes)
+   overlap = intersection_area / seat_area
    ```
 
-4. **Stability Logic**
+4. **Temporal Confirmation**
    ```
-   If detection_result == current_status:
-       stability_counter += 1
-   Else:
-       stability_counter = 0
+   If status == "Empty":
+       If overlap >= 0.6 sustain for 30s:
+           status = "Occupied"
+           reset vacancy timers
    
-   If stability_counter >= 3:
-       Update seat.status
-       If status == "Empty":
-           last_empty_time = now()
+   If status == "Occupied":
+       If overlap < 0.6 start vacancy timer:
+           After 20m grace period:
+               status = "Empty"
+               last_empty_time = now()
    ```
 
 5. **Actionable Flag Update**
-   ```
-   For each seat:
-       If status == "Empty" AND last_empty_time exists:
-           empty_duration = (now() - last_empty_time) / 60 minutes
-           zone_threshold = zone.empty_threshold_minutes
-           
-           If empty_duration >= zone_threshold:
-               is_actionable = True
-   ```
+   - Compare `last_empty_time` against zone thresholds.
+   - Instantly actionable in Testing Mode.
 
 ### Performance Characteristics
 

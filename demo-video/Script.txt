@@ -1,0 +1,39 @@
+# CrowdView AI — Demo Presentation Script
+
+**Total Estimated Time:** 2 minutes 30 seconds  
+**Speaking Pace:** Deliberate and clear. Pause briefly during visual transitions.
+
+---
+
+## Part 1: Application Features (Slides)
+**Estimated Time:** 1 minute (15 seconds per slide)
+
+**[Slide 1: Dashboard UI]**  
+"Welcome to the CrowdView AI dashboard. This is our digital twin of the venue, providing a real-time, bird's-eye view of seat occupancy. The interface is designed to be intuitive, instantly showing zone statistics and session overviews so event managers can grasp the room's status at a single glance, without being overwhelmed by data."
+
+**[Slide 2: Layout Editor]**  
+"Because every venue is unique, we built a highly flexible Layout Editor. You can drag, drop, and resize digital seats to perfectly match your physical space. To make onboarding seamless, we even integrated Gemini AI to automatically generate these digital seating layouts directly from a simple floor plan image, saving hours of manual setup."
+
+**[Slide 3: Detection Logic]**  
+"At the core of our system is a live vision engine powered by YOLOv8-Nano. But we don't just look for people. We use a strict 60% spatial overlap rule combined with a 30-second temporal confirmation. This means the system waits to ensure someone is actually sitting down, completely eliminating false positives from people just walking past a chair."
+
+**[Slide 4: AI Features]**  
+"Finally, we turn raw data into actionable intelligence. When a premium seat remains empty beyond a specific grace period, it turns orange on the map. Clicking this actionable seat triggers our Gemini-powered AI, which instantly provides hyper-contextual operational suggestions—like upgrading a standby guest or adjusting lighting to save energy."
+
+---
+
+## Part 2: Live Demo Voiceover (Video)
+**Estimated Time:** 1 minute 30 seconds  
+*(Sync these lines with the events happening in your 80-second screen recording)*
+
+**[0:00 - 0:20] — The Live Feed & Yellow Boxes**  
+"Let's see this in action. Here is our live camera feed integrated directly into the dashboard. You can see the YOLO bounding boxes tracking individuals in real-time across our VIP and Standard zones. Notice the yellow boxes appearing over some seats. This is our stability logic at work. The system detects a person, but it is in a 'confirming' state."
+
+**[0:20 - 0:40] — The 30-Second Confirmation & Red Seats**  
+"It waits for a 30-second sustained confirmation before officially marking the seat as occupied. This filters out the noise of the crowd. And there it is—the state change. The seats turn red as occupancy is officially confirmed by the system."
+
+**[0:40 - 1:05] — The Orange 'Actionable' State**  
+"But more importantly, look at the orange seats that dominate the map. These are 'Actionable' seats. They have been empty past our defined 20-minute grace period. For an event manager, staring at a map of thousands of seats is chaotic. CrowdView filters that noise. The session overview clearly highlights that nearly 80% of this zone requires immediate attention."
+
+**[1:05 - 1:30] — AI Suggestions & Conclusion**  
+"Instead of guessing, the manager simply clicks an orange seat. Our intelligence layer instantly connects with the Gemini API to provide specific operational maneuvers. It doesn't just say 'Seat Empty'—it advises staff to reroute visitors or reduce HVAC load. CrowdView AI handles the monitoring and filters the chaos, so the human operator can make swift, confident decisions. Thank you."
