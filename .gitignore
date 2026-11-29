@@ -55,3 +55,20 @@ docs/plans/
 demo-video/*.mp4
 demo-video/*.mov
 demo-video/*.avi
+
+# Local runtime data
+data/*.db
+data/layout_background.jpg
+logs/
+.pytest_cache/
+
+# Model weights download on first run
+*.pt
+
+# Tooling
+.vercel
+.playwright-mcp/
+
+# Video build inputs (music, effects, footage copies) and tool caches
+brag-output/composition/assets/
+.hyperframes/

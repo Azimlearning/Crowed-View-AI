@@ -4,6 +4,8 @@
 **Project Status:** TRL 3 Prototype  
 **Last Updated:** February 2026
 
+> **Historical document.** It describes the system as it stood in February 2026 (for example, seats were circles then). For current behaviour and setup, see the [README](../README.md).
+
 ---
 
 ## Table of Contents
@@ -29,7 +31,7 @@
 - **YOLOv8-Nano** for person detection (Webcam, RTSP, or Video)
 - **FastAPI** backend with OpenRouter integration
 - **React** dashboard for real-time digital twin visualization
-- **Google Gemini 2.0 Flash** for AI-generated operational and energy insights
+- **Google Gemini (via OpenRouter)** for AI-generated operational and energy insights
 
 The system operates at **TRL 3** (Technology Readiness Level 3), demonstrating feasibility in a controlled environment.
 
@@ -45,7 +47,7 @@ The system operates at **TRL 3** (Technology Readiness Level 3), demonstrating f
 | **ASGI Server** | Uvicorn | 0.24.0 | Production ASGI server |
 | **Computer Vision** | Ultralytics YOLOv8 | 8.1.0 | Person detection model |
 | **Image Processing** | OpenCV | ≥4.10.0 | Camera capture & image manipulation |
-| **AI Integration** | OpenAI / OpenRouter | 1.0.0+ | Gemini 2.0 Flash client |
+| **AI Integration** | OpenAI / OpenRouter | 1.0.0+ | Gemini (via OpenRouter) client |
 | **Data Validation** | Pydantic | ≥2.9.0 | Request/response models |
 | **Environment Config** | python-dotenv | 1.0.0 | Environment variable management |
 | **Language** | Python | 3.12+ | Backend programming language |
@@ -64,7 +66,7 @@ The system operates at **TRL 3** (Technology Readiness Level 3), demonstrating f
 | Component | Technology | Purpose |
 |-----------|-----------|---------|
 | **Object Detection** | YOLOv8-Nano | Person detection (class 0 from COCO dataset) |
-| **LLM** | Google Gemini 2.0 Flash | Operational & energy suggestion generation |
+| **LLM** | Google Gemini (via OpenRouter) | Operational & energy suggestion generation |
 | **Model Size** | ~6MB | YOLOv8-Nano checkpoint |
 
 ### Infrastructure
@@ -238,7 +240,7 @@ The system operates at **TRL 3** (Technology Readiness Level 3), demonstrating f
 **Function:** `app.get_suggestions()` (POST endpoint)
 - Collects zone statistics (empty percentage, average duration).
 - Constructs prompt with event context and specific request for **Energy Sustainability** and **Smart Venue Management** insights.
-- Calls Gemini 2.0 Flash via OpenRouter.
+- Calls Gemini via OpenRouter.
 - Parses response into exactly 3 categorized actionable suggestions (e.g., [Energy], [Venue]).
 - Returns formatted suggestions to frontend.
 
@@ -434,7 +436,7 @@ Frontend displays modal
 ### Environment Variables (`.env`)
 
 ```
-GEMINI_API_KEY=your_api_key_here
+OPENROUTER_API_KEY=your_api_key_here
 CAMERA_INDEX=0  # Optional: force specific camera index
 ```
 
@@ -631,7 +633,7 @@ CAMERA_INDEX=0  # Optional: force specific camera index
    ```bash
    cd backend
    python app.py
-   # Or: uvicorn backend.app:app --reload --host 0.0.0.0 --port 8000
+   # Or: uvicorn backend.app:app --reload --host 127.0.0.1 --port 8000
    ```
 
 2. **Frontend:**
