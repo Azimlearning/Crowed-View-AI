@@ -62,6 +62,7 @@ class VisionEngine:
         self._frame_subscribers: list = []
         self._rtsp_connected: bool = False
         self._rtsp_error_message: Optional[str] = None
+        self._last_frame_time: float = 0.0  # When a frame was last read from any source
 
         # Temporal tracking for new occupancy logic
         self._seat_first_overlap_time: Dict[str, Optional[datetime]] = {}  # When 60% overlap first started
@@ -189,9 +190,6 @@ class VisionEngine:
                 self._seat_first_overlap_time[sid] = None
             if sid not in self._seat_last_overlap:
                 self._seat_last_overlap[sid] = 0.0
-        self._frame_subscribers = []
-        self._rtsp_connected = False
-        self._rtsp_error_message = None
         
         # Validate configuration after loading
         self._validate_configuration()
@@ -653,6 +651,7 @@ class VisionEngine:
                 if frame is not None:
                     with self.lock:
                         self._last_frame = frame.copy()
+                        self._last_frame_time = time.time()
                 
                 current_time = time.time()
                 elapsed = current_time - last_detection_time
@@ -666,7 +665,7 @@ class VisionEngine:
                     if not self._is_frame_valid(detection_frame):
                         with self.lock:
                             # Frame is too dark/invalid - mark all seats as Empty
-                            for seat in self.seats.values():
+                            for seat in list(self.seats.values()):
                                 was_occupied = seat.status == "Occupied"
                                 seat.status = "Empty"
                                 seat.overlap_percentage = 0.0
@@ -685,7 +684,7 @@ class VisionEngine:
                         if skip_yolo:
                             logger.debug("No motion; skipping YOLO (keeping previous seat state)")
                             # Even when skipping, we still need to progress temporal timers
-                            for seat in self.seats.values():
+                            for seat in list(self.seats.values()):
                                 last_overlap = self._seat_last_overlap.get(seat.id, 0.0)
                                 self.update_seat_status(seat, last_overlap)
                         else:
@@ -697,7 +696,7 @@ class VisionEngine:
                                 logger.debug(f"Detected {len(person_detections)} persons")
                             
                             # Compute cumulative overlap for each seat and update status
-                            for seat in self.seats.values():
+                            for seat in list(self.seats.values()):
                                 overlap = self.compute_seat_overlap(seat, person_detections)
                                 self._seat_last_overlap[seat.id] = overlap
                                 self.update_seat_status(seat, overlap)
@@ -752,7 +751,7 @@ class VisionEngine:
                 cv2.circle(img, (cx, cy), 5, (255, 255, 0), -1)
         
         # Draw seats as rectangles
-        for seat in self.seats.values():
+        for seat in list(self.seats.values()):
             sx1, sy1 = seat.x, seat.y
             sx2, sy2 = seat.x + seat.width, seat.y + seat.height
             
@@ -776,7 +775,7 @@ class VisionEngine:
         with self.lock:
             if self._last_frame is None:
                 return None
-            img = self._last_frame.copy()
+            img = cv2.resize(self._last_frame, (640, 480))
             person_detections = getattr(self, '_last_person_detections', None)
         self._draw_seat_overlay(img, person_detections)
         _, buf = cv2.imencode(".png", img)
@@ -788,7 +787,7 @@ class VisionEngine:
             with self.lock:
                 if self._last_frame is None:
                     return None
-                img = self._last_frame.copy()
+                img = cv2.resize(self._last_frame, (640, 480))
                 person_detections = getattr(self, '_last_person_detections', None)
             
             self._draw_seat_overlay(img, person_detections)
@@ -806,7 +805,7 @@ class VisionEngine:
             with self.lock:
                 if self._last_frame is None:
                     return None
-                img = self._last_frame.copy()
+                img = cv2.resize(self._last_frame, (640, 480))
             success, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
             if not success or buf is None:
                 return None
@@ -826,6 +825,18 @@ class VisionEngine:
             self.cap = None
         cv2.destroyAllWindows()
         logger.info("Vision engine cleaned up")
+
+    def get_camera_status(self) -> dict:
+        """Whether a frame arrived recently, and from which source."""
+        connected = time.time() - self._last_frame_time < 5
+        if self._is_video_file:
+            source = "video"
+        elif os.getenv("RTSP_URL") and self._rtsp_connected:
+            source = "rtsp"
+        else:
+            source = "webcam"
+        error = None if connected else (self._rtsp_error_message or "No frames from the camera or video source")
+        return {"connected": connected, "source": source, "error": error}
 
     def switch_source(self, source_type: str):
         """Switch between camera and video file demo mode (thread-safe)."""

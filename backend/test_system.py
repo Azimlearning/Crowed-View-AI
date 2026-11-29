@@ -263,7 +263,7 @@ def test_environment():
         else:
             print("[OK] OPENROUTER_API_KEY is configured")
     else:
-        print("[!] OPENROUTER_API_KEY not set (required for AI suggestions via Gemini 2.0 Flash)")
+        print("[!] OPENROUTER_API_KEY not set (required for AI suggestions via OpenRouter)")
     
     if camera_index:
         print(f"[OK] CAMERA_INDEX is set to {camera_index}")

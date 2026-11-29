@@ -3,6 +3,7 @@ FastAPI backend server for Venue Intelligence AI.
 """
 import os
 import json
+import re
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,10 +13,10 @@ import asyncio
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, UploadFile, File, Query
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response, StreamingResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from dotenv import load_dotenv
 from openai import OpenAI
+from pydantic import BaseModel
 from typing import List
 import cv2
 import numpy as np
@@ -27,9 +28,6 @@ from models import (
 )
 from logger_config import setup_logging, get_logger
 from vision_engine import VisionEngine
-
-# Model ID for OpenRouter AI calls
-MODEL_ID = "google/gemini-2.0-flash-001"
 
 # Setup logging
 setup_logging(os.getenv("LOG_LEVEL", "INFO"))
@@ -57,6 +55,22 @@ LAYOUTS_DIR.mkdir(parents=True, exist_ok=True)
 # Load environment variables from project root
 load_dotenv(BASE_DIR / ".env")
 
+# Model ID for OpenRouter AI calls (override with OPENROUTER_MODEL in .env)
+MODEL_ID = os.getenv("OPENROUTER_MODEL") or "google/gemini-3.8-flash"
+
+# Letters, numbers, spaces and - _ ( ) . only, so a name can never leave LAYOUTS_DIR
+_LAYOUT_NAME = re.compile(r"^[\w \-().]{1,64}$")
+
+
+def _layout_path(name: str) -> Path:
+    """Return the file for a layout profile, rejecting names that could escape the folder."""
+    if not name or name.startswith(".") or not _LAYOUT_NAME.match(name):
+        raise HTTPException(
+            status_code=400,
+            detail="Layout names may use letters, numbers, spaces and - _ ( ) . (max 64 characters)",
+        )
+    return LAYOUTS_DIR / f"{name}.json"
+
 vision_engine: VisionEngine = None
 # WebSocket connections manager
 websocket_connections: List[WebSocket] = []
@@ -80,9 +94,6 @@ async def lifespan(app: FastAPI):
 # Initialize FastAPI app
 app = FastAPI(title="Venue Intelligence AI API", lifespan=lifespan)
 
-# Serve the data directory at /static so the frontend can fetch layout_background.jpg
-app.mount("/static", StaticFiles(directory=str(BASE_DIR / "data")), name="static")
-
 # CORS middleware for React frontend
 app.add_middleware(
     CORSMiddleware,
@@ -100,15 +111,11 @@ async def root():
 
 @app.get("/api/rtsp-status")
 async def get_rtsp_status():
-    """Returns the current RTSP connection status."""
-    global vision_engine
+    """Report whether frames are arriving, from whichever source is active."""
     if not vision_engine:
-        return {"connected": False, "error": "Vision engine not initialized"}
-        
-    return {
-        "connected": getattr(vision_engine, '_rtsp_connected', False),
-        "error": getattr(vision_engine, '_rtsp_error_message', None)
-    }
+        return {"connected": False, "source": None, "error": "Vision engine not initialized"}
+
+    return vision_engine.get_camera_status()
 
 
 @app.get("/api/source")
@@ -544,7 +551,7 @@ async def upload_layout_image(file: UploadFile = File(...)):
 async def upload_background(file: UploadFile = File(...)):
     """Save an uploaded image as the venue reference background.
     
-    The image is saved to data/layout_background.jpg and served at /static/layout_background.jpg.
+    The image is saved to data/layout_background.jpg and served at /api/background-image.
     The frontend can display this image behind the seat canvas for assisted manual placement.
     No AI detection is run — this is purely for visual reference.
     """
@@ -569,21 +576,35 @@ async def upload_background(file: UploadFile = File(...)):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Image decode error: {e}")
     
-    dest_path = BASE_DIR / "data" / "layout_background.jpg"
     success, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])
     if not success:
         raise HTTPException(status_code=500, detail="Failed to encode image as JPEG")
     
-    with open(dest_path, "wb") as f:
+    with open(BACKGROUND_IMG_PATH, "wb") as f:
         f.write(buf.tobytes())
     
-    logger.info(f"Background image saved: {img_w}x{img_h} → {dest_path}")
+    logger.info(f"Background image saved: {img_w}x{img_h} → {BACKGROUND_IMG_PATH}")
     return {
         "message": "Background image saved successfully",
-        "url": "/static/layout_background.jpg",
+        "url": "/api/background-image",
         "image_width": img_w,
         "image_height": img_h,
     }
+
+
+@app.api_route("/api/background-image", methods=["GET", "HEAD"])
+async def get_background_image():
+    """Serve the saved venue reference image, if there is one."""
+    if not BACKGROUND_IMG_PATH.exists():
+        raise HTTPException(status_code=404, detail="No background image saved")
+    return FileResponse(BACKGROUND_IMG_PATH, media_type="image/jpeg")
+
+
+@app.delete("/api/background")
+async def delete_background_image():
+    """Remove the saved venue reference image."""
+    BACKGROUND_IMG_PATH.unlink(missing_ok=True)
+    return {"message": "Background image removed"}
 
 
 @app.post("/api/config")
@@ -639,7 +660,7 @@ async def get_analytics_insights():
     """Generate an AI-powered trend analysis report using in-session history snapshots.
     
     Bundles the in-memory history_snapshots (zone occupancy over time) and sends
-    them to Gemini 1.5 Flash for timeline-aware operational insights.
+    them to the configured Gemini model for timeline-aware operational insights.
     """
     if not vision_engine:
         raise HTTPException(status_code=503, detail="Vision engine not initialized")
@@ -717,6 +738,7 @@ async def get_analytics_insights():
             "snapshot_count": len(snapshots),
             "current_summary": current_summary,
             "generated_at": datetime.now().isoformat(timespec="seconds"),
+            "model": MODEL_ID,
         }
 
     except Exception as e:
@@ -724,7 +746,6 @@ async def get_analytics_insights():
         raise HTTPException(status_code=500, detail=f"Analytics generation failed: {str(e)}")
 
 
-from pydantic import BaseModel
 class LayoutRenameRequest(BaseModel):
     new_name: str
 
@@ -747,7 +768,7 @@ async def save_layout(request: dict):
     if not name or zones is None:
         raise HTTPException(status_code=400, detail="Missing name or zones")
         
-    file_path = LAYOUTS_DIR / f"{name}.json"
+    file_path = _layout_path(str(name))
     with open(file_path, "w") as f:
         json.dump(request, f, indent=2)
         
@@ -756,7 +777,7 @@ async def save_layout(request: dict):
 @app.get("/api/layouts/load/{name}")
 async def load_layout(name: str):
     """Load a specific seating layout profile."""
-    file_path = LAYOUTS_DIR / f"{name}.json"
+    file_path = _layout_path(name)
     if not file_path.exists():
         raise HTTPException(status_code=404, detail=f"Layout '{name}' not found")
         
@@ -768,7 +789,7 @@ async def load_layout(name: str):
 @app.delete("/api/layouts/{name}")
 async def delete_layout(name: str):
     """Delete a seating layout profile."""
-    file_path = LAYOUTS_DIR / f"{name}.json"
+    file_path = _layout_path(name)
     if not file_path.exists():
         raise HTTPException(status_code=404, detail=f"Layout '{name}' not found")
         
@@ -778,7 +799,7 @@ async def delete_layout(name: str):
 @app.patch("/api/layouts/{name}/rename")
 async def rename_layout(name: str, body: LayoutRenameRequest):
     """Rename a seating layout profile."""
-    old_path = LAYOUTS_DIR / f"{name}.json"
+    old_path = _layout_path(name)
     if not old_path.exists():
         raise HTTPException(status_code=404, detail=f"Layout '{name}' not found")
     
@@ -786,7 +807,7 @@ async def rename_layout(name: str, body: LayoutRenameRequest):
     if not new_name:
         raise HTTPException(status_code=400, detail="New name cannot be empty")
         
-    new_path = LAYOUTS_DIR / f"{new_name}.json"
+    new_path = _layout_path(new_name)
     if new_path.exists():
         raise HTTPException(status_code=400, detail=f"Layout '{new_name}' already exists")
         
@@ -904,4 +925,6 @@ async def get_suggestions(request: SuggestionRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    # Localhost only by default: the API has no authentication and serves the camera feed.
+    # Set HOST=0.0.0.0 in .env to reach it from other devices on a network you trust.
+    uvicorn.run(app, host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "8000")))

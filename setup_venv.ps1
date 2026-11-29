@@ -82,5 +82,5 @@ Write-Host ""
 Write-Host "Next steps:" -ForegroundColor Cyan
 Write-Host "1. Activate the virtual environment: .\venv\Scripts\activate" -ForegroundColor White
 Write-Host "2. Install dependencies: pip install -r requirements.txt" -ForegroundColor White
-Write-Host "3. Make sure you have a .env file with your GEMINI_API_KEY" -ForegroundColor White
+Write-Host "3. Make sure you have a .env file with your OPENROUTER_API_KEY" -ForegroundColor White
 Write-Host ""
