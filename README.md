@@ -9,7 +9,7 @@ A camera-based seat occupancy dashboard for venue staff, which flags the seats t
 
 <p>
   <a href="https://crowdview-ai.vercel.app"><img src="https://img.shields.io/badge/Live_demo-crowdview--ai.vercel.app-2563EB?style=for-the-badge&logo=vercel&logoColor=white" alt="Live demo: crowdview-ai.vercel.app"></a>
-  <a href="brag-output/brag.mp4"><img src="https://img.shields.io/badge/Video-21_seconds-F59E0B?style=for-the-badge" alt="Video: 21 seconds"></a>
+  <a href="https://crowdview-ai.vercel.app/brag.mp4"><img src="https://img.shields.io/badge/Video-21_seconds-F59E0B?style=for-the-badge" alt="Video: 21 seconds"></a>
   <img src="https://img.shields.io/badge/Prototype-TRL_3-64748B?style=for-the-badge" alt="Prototype: TRL 3">
   <img src="https://img.shields.io/badge/Tests-50_passing-2ea44f?style=for-the-badge" alt="Tests 50 passing">
 </p>
@@ -48,9 +48,9 @@ Large venues lose value through seats that are paid for, or prized, and sit empt
 
 ## Watch it
 
-<a href="brag-output/brag.mp4"><img src="docs/readme/video-poster.jpg" alt="Video: seats turning red and orange over cafeteria footage" width="100%"></a>
+<a href="https://crowdview-ai.vercel.app/brag.mp4"><img src="docs/readme/video-poster.jpg" alt="Video: seats turning red and orange over cafeteria footage" width="100%"></a>
 
-**[Play the 21-second video](brag-output/brag.mp4)**<br>
+**[Play the 21-second video](https://crowdview-ai.vercel.app/brag.mp4)** ([file in this repo](brag-output/brag.mp4))<br>
 <sub>Music: "Happy Beats &amp; Business Moves Vol. 12" by Sascha Ende (<a href="https://ende.app">ende.app</a>), CC BY 4.0.</sub>
 
 ## What it does

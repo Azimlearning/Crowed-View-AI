@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --prefix frontend",
-  "buildCommand": "npm run build:demo --prefix frontend",
+  "buildCommand": "npm run build:demo --prefix frontend && cp brag-output/brag.mp4 frontend/dist/brag.mp4",
   "outputDirectory": "frontend/dist",
   "headers": [
     {

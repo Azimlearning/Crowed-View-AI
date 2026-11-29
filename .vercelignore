@@ -1,6 +1,9 @@
-# Only the frontend is hosted. Everything else (including .env and the raw footage) stays local.
+# Only the frontend and the finished video are hosted. Everything else (including .env and the raw footage) stays local.
 /*
 !/frontend
 !/vercel.json
+!/brag-output
+/brag-output/*
+!/brag-output/brag.mp4
 frontend/node_modules
 frontend/dist
