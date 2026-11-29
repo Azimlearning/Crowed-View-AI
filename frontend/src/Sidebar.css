@@ -100,3 +100,37 @@
   padding: var(--space-3);
   border-top: 1px solid var(--border-default);
 }
+
+.sidebar__nav-item:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.sidebar__nav-item:disabled:hover {
+  background: none;
+  color: var(--text-secondary);
+}
+
+.sidebar__soon {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* On a phone the sidebar becomes a slim top bar. */
+@media (max-width: 768px) {
+  .sidebar {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    border-right: none;
+    border-bottom: 1px solid var(--border-default);
+  }
+  .sidebar__brand { border-bottom: none; padding: var(--space-2) var(--space-4); flex: 1; }
+  .sidebar__nav { display: none; }
+  .sidebar__bottom { border-top: none; padding: var(--space-1) var(--space-3); }
+}

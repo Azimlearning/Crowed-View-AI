@@ -3,14 +3,6 @@
    All values use CSS variables from index.css
    ============================================= */
 
-/* ---- App Shell (Sidebar + Main) ---- */
-.app-shell {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  min-height: 100vh;
-  background: var(--bg-page);
-}
-
 /* ---- Dashboard Wrapper ---- */
 .dashboard {
   display: flex;
@@ -616,3 +608,165 @@
     padding: var(--space-2) var(--space-3);
   }
 }
+/* ---- Camera status chip ---- */
+.camera-status--on  { color: #bbf7d0; }
+.camera-status--off { color: #fecaca; }
+
+/* ---- Editor controls ---- */
+.edit-btn--danger { background: rgba(239, 68, 68, 0.1); color: var(--color-error); border: 1px solid rgba(239, 68, 68, 0.3); }
+.edit-btn:disabled { cursor: not-allowed; }
+
+.confirm-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 4px;
+  background: var(--color-occupied-bg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.icon-btn:hover { background: var(--bg-page); color: var(--text-primary); }
+.icon-btn--danger { color: var(--color-error); }
+
+.layout-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 250px;
+  max-width: calc(100vw - 32px);
+  margin-top: 4px;
+  padding: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+}
+
+.layout-menu__save,
+.layout-menu__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: none;
+  background: none;
+  font: 500 13px var(--font-sans);
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.layout-menu__save { padding: 8px 12px; color: var(--color-primary); cursor: pointer; }
+.layout-menu__name { flex: 1; }
+button.layout-menu__name { cursor: pointer; }
+
+.layout-menu__row {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 4px 4px 12px;
+  border-top: 1px solid var(--border-default);
+}
+
+.layout-menu__input {
+  width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--color-primary);
+  border-radius: 4px;
+  font: 13px var(--font-sans);
+}
+
+/* ---- Toast ---- */
+.toast-region {
+  position: fixed;
+  bottom: var(--space-5);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 250;
+  pointer-events: none;
+}
+
+.toast {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--text-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--shadow-lg);
+}
+
+/* ---- Demo bar ---- */
+.demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-6);
+  background: var(--color-actionable-bg);
+  border-bottom: 1px solid #fde68a;
+  font-size: 13px;
+  color: #78350f;
+}
+
+.demo-bar p { flex: 1 1 320px; }
+
+.demo-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.demo-bar button,
+.demo-bar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid #fcd34d;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: #78350f;
+  font: 600 12px var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* ---- Phone ---- */
+@media (max-width: 768px) {
+  .dashboard-header {
+    position: static;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+  .dashboard-header-actions { flex-wrap: wrap; gap: var(--space-2); }
+  .demo-bar { padding: var(--space-2) var(--space-4); }
+  .demo-bar p { flex-basis: 100%; }
+  .edit-toolbar { flex-wrap: wrap; }
+  .overlay-seat-indicator { font-size: 8px; padding: 1px 2px; }
+}
+
+/* The editor has many controls: let the toolbar wrap instead of leaving the card. */
+.seat-visualization__header { flex-wrap: wrap; gap: var(--space-3); }
+.edit-toolbar { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+.view-toggle__btn { white-space: nowrap; }

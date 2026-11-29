@@ -1,0 +1,6 @@
+# Only the frontend is hosted. Everything else (including .env and the raw footage) stays local.
+/*
+!/frontend
+!/vercel.json
+frontend/node_modules
+frontend/dist
